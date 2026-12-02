@@ -66,6 +66,17 @@ public class ApiClient {
         return send(request);
     }
 
+    // Sends a PUT request with a JSON body to the given URL
+    public static ApiResponse putJson(String url, String jsonBody) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(3))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+        return send(request);
+    }
+
     // Executes the HTTP request; returns 503 if the microservice is down or times out
     private static ApiResponse send(HttpRequest request) {
         try {
