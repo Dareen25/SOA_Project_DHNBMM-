@@ -10,3 +10,5 @@ mvnw.cmd
 target/
 __pycache__/
 *.pyc
+vevn/
+fake.py
