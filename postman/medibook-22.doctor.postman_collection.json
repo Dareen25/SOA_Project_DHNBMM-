@@ -1,0 +1,445 @@
+{
+  "info": {
+    "name": "MediBook-22 - Doctor & Schedule Service",
+    "description": "Run in order: the reserve/release requests on slot 20 depend on each other. The collection leaves the database unchanged.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "doctorUrl",
+      "value": "http://localhost:5002"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/health",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "List doctors (specialty=ENT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/doctors?specialty=ENT",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "doctors"
+          ],
+          "query": [
+            {
+              "key": "specialty",
+              "value": "ENT"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get doctor 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/doctors/1",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "doctors",
+            "1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Get doctor 999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Error code is NOT_FOUND\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/doctors/999",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "doctors",
+            "999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Doctor 1 slots (date=2026-12-27)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/doctors/1/slots?date=2026-12-27",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "doctors",
+            "1",
+            "slots"
+          ],
+          "query": [
+            {
+              "key": "date",
+              "value": "2026-12-27"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Slots of doctor 999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Error code is NOT_FOUND\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/doctors/999/slots",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "doctors",
+            "999",
+            "slots"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get slot 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/1",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Get slot 999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Error code is NOT_FOUND\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/999",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Reserve slot 20",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/20/reserve",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "20",
+            "reserve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Reserve slot 20 again (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Error code is SLOT_NOT_AVAILABLE\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SLOT_NOT_AVAILABLE\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/20/reserve",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "20",
+            "reserve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Reserve slot 999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Error code is NOT_FOUND\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/999/reserve",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "999",
+            "reserve"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Release slot 20",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/20/release",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "20",
+            "release"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Release slot 20 again (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });",
+              "pm.test(\"Error code is INVALID_STATUS\", function () { pm.expect(pm.response.json().error.code).to.eql(\"INVALID_STATUS\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/20/release",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "20",
+            "release"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Release slot 999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Error code is NOT_FOUND\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+          "raw": "{{doctorUrl}}/api/slots/999/release",
+          "host": [
+            "{{doctorUrl}}"
+          ],
+          "path": [
+            "api",
+            "slots",
+            "999",
+            "release"
+          ]
+        }
+      }
+    }
+  ]
+}

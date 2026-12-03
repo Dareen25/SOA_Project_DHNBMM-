@@ -1,0 +1,21 @@
+<%@ page import="com.example.medibook.Html" %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= Html.esc(pageTitle) %> | <%= Html.esc(Html.clinicName()) %></title>
+  <link rel="stylesheet" href="<%= request.getContextPath() %>/css/medibook.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="<%= request.getContextPath() %>/doctors"><%= Html.esc(Html.clinicName()) %></a>
+      <nav class="nav">
+        <a href="<%= request.getContextPath() %>/doctors">Doctors</a>
+        <a href="<%= request.getContextPath() %>/my-appointments">My appointments</a>
+        <a href="<%= request.getContextPath() %>/logout">Log out</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">

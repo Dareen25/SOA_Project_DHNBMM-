@@ -7,3 +7,6 @@
 mvnw
 mvnw.cmd
 .DS_Store
+target/
+__pycache__/
+*.pyc
