@@ -1,63 +1,71 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%
+    // Read error message passed by RegisterServlet when registration fails
+    String errorMessage = (String) request.getAttribute("errorMessage");
+%>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MediBook - Patient Registration</title>
+    <!-- Link shared stylesheet for consistent UI styling -->
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
 </head>
 <body>
-<h2>Register New Patient</h2>
+<!-- Centered card container for patient registration form -->
+<div class="card">
+    <h2>Register New Patient</h2>
 
-<%-- Display error message if registration fails --%>
-<% if (request.getAttribute("errorMessage") != null) { %>
-<p style="color:red;"><%= request.getAttribute("errorMessage") %></p>
-<% } %>
+    <%
+        // Display alert box when registration fails with an error message
+        if (errorMessage != null && !errorMessage.isBlank()) {
+    %>
+    <div class="error-msg"><%= errorMessage %></div>
+    <%
+        }
+    %>
 
-<%-- Submit registration form to RegisterServlet --%>
-<form method="post" action="${pageContext.request.contextPath}/register">
-    <div>
-        <label for="full_name">Full Name:</label><br/>
+    <!-- Submit registration data via POST to RegisterServlet -->
+    <form method="post" action="${pageContext.request.contextPath}/register">
+        <!-- Patient full name -->
+        <label for="full_name">Full Name</label>
         <input type="text" id="full_name" name="full_name"
-               value="${param.full_name}" required />
-    </div>
-    <br/>
+               value="${param.full_name}" placeholder="Enter full name" required>
 
-    <div>
-        <label for="email">Email:</label><br/>
+        <!-- Patient email address -->
+        <label for="email">Email</label>
         <input type="email" id="email" name="email"
-               value="${param.email}" required />
-    </div>
-    <br/>
+               value="${param.email}" placeholder="name@example.com" required>
 
-    <div>
-        <label for="phone">Phone:</label><br/>
+        <!-- Patient phone number -->
+        <label for="phone">Phone</label>
         <input type="text" id="phone" name="phone"
-               value="${param.phone}" required />
-    </div>
-    <br/>
+               value="${param.phone}" placeholder="Enter phone number" required>
 
-    <div>
-        <label for="password">Password:</label><br/>
-        <input type="password" id="password" name="password" required />
-    </div>
-    <br/>
+        <!-- Account password -->
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="Create a password" required>
 
-    <div>
-        <label for="insurance_plan_code">Insurance Plan:</label><br/>
-        <%-- Insurance plan options allowed by the system --%>
+        <!-- Allowed insurance plan options -->
+        <label for="insurance_plan_code">Insurance Plan</label>
         <select id="insurance_plan_code" name="insurance_plan_code">
             <option value="none" ${param.insurance_plan_code == 'none' || empty param.insurance_plan_code ? 'selected' : ''}>none</option>
             <option value="BASIC" ${param.insurance_plan_code == 'BASIC' ? 'selected' : ''}>BASIC</option>
             <option value="GOLD" ${param.insurance_plan_code == 'GOLD' ? 'selected' : ''}>GOLD</option>
             <option value="STAFF" ${param.insurance_plan_code == 'STAFF' ? 'selected' : ''}>STAFF</option>
         </select>
-    </div>
-    <br/>
 
-    <button type="submit">Register</button>
-</form>
+        <!-- Submit registration form -->
+        <button type="submit">Register</button>
+    </form>
 
-<br/>
-<p>Already have an account? <a href="${pageContext.request.contextPath}/login">Login here</a></p>
+    <!-- Link back to login page -->
+    <p style="margin-top: 16px; text-align: center; font-size: 14px;">
+        Already have an account?
+        <a href="${pageContext.request.contextPath}/login">Login here</a>
+    </p>
+</div>
 </body>
 </html>
