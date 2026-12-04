@@ -1,42 +1,65 @@
+/* Color palette tokens matching team teal and soft mist theme */
+:root {
+    --ink: #17313a;
+    --muted: #5d737a;
+    --teal: #0e6b73;
+    --teal-dark: #0a4f55;
+    --mist: #f2f6f7;
+    --line: #d7e1e4;
+    --white: #ffffff;
+    --alert: #9b2c2c;
+    --alert-bg: #fdecec;
+}
+
 /* Global reset and font setup */
 * {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
 body {
-    background-color: #f4f7fa;
-    color: #2c3e50;
+    background-color: var(--mist);
+    color: var(--ink);
     line-height: 1.6;
     padding: 30px 15px;
 }
 
-/* Centered card container for forms (login, register, book) */
+/* Centered card container for forms (login, register, book, confirmation, error) */
 .card {
     max-width: 450px;
     margin: 40px auto;
-    background: #ffffff;
+    background: var(--white);
     padding: 30px;
     border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(23, 49, 58, 0.08);
 }
 
-/* Wider container for tables (my-appointments, doctor dashboard) */
+/* Wider container for tables and listings (my-appointments, doctor dashboard, doctors, slots) */
 .container {
     max-width: 1000px;
     margin: 20px auto;
-    background: #ffffff;
+    background: var(--white);
     padding: 25px 30px;
     border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(23, 49, 58, 0.08);
 }
 
 h1, h2 {
-    color: #0d6efd;
+    color: var(--teal-dark);
     margin-bottom: 20px;
     text-align: center;
+}
+
+a {
+    color: var(--teal);
+}
+
+a:hover {
+    color: var(--teal-dark);
 }
 
 /* Form inputs and labels */
@@ -45,25 +68,29 @@ label {
     margin-bottom: 6px;
     font-weight: 600;
     font-size: 14px;
+    color: var(--ink);
 }
 
 input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="date"],
+input[type="number"],
 select,
 textarea {
     width: 100%;
     padding: 10px 12px;
     margin-bottom: 16px;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--line);
     border-radius: 6px;
     font-size: 14px;
+    color: var(--ink);
+    background-color: var(--white);
 }
 
 input:focus, select:focus, textarea:focus {
     outline: none;
-    border-color: #0d6efd;
+    border-color: var(--teal);
 }
 
 /* Primary button */
@@ -71,8 +98,8 @@ button, .btn {
     display: inline-block;
     width: 100%;
     padding: 10px 16px;
-    background-color: #0d6efd;
-    color: #ffffff;
+    background-color: var(--teal);
+    color: var(--white);
     border: none;
     border-radius: 6px;
     font-size: 15px;
@@ -83,10 +110,10 @@ button, .btn {
 }
 
 button:hover, .btn:hover {
-    background-color: #0b5ed7;
+    background-color: var(--teal-dark);
 }
 
-/* Small action buttons inside tables */
+/* Small action buttons inside tables or inline controls */
 .btn-sm {
     width: auto;
     padding: 6px 12px;
@@ -94,11 +121,11 @@ button:hover, .btn:hover {
 }
 
 .btn-danger {
-    background-color: #dc3545;
+    background-color: var(--alert);
 }
 
 .btn-danger:hover {
-    background-color: #bb2d3b;
+    background-color: #7d2222;
 }
 
 /* Tables */
@@ -111,22 +138,80 @@ table {
 th, td {
     padding: 12px;
     text-align: left;
-    border-bottom: 1px solid #e9ecef;
+    border-bottom: 1px solid var(--line);
     font-size: 14px;
 }
 
 th {
-    background-color: #f8f9fa;
-    color: #495057;
+    background-color: var(--mist);
+    color: var(--muted);
     font-weight: 600;
 }
 
 /* Alert messages */
 .error-msg {
-    background-color: #f8d7da;
-    color: #842029;
+    background-color: var(--alert-bg);
+    color: var(--alert);
+    border: 1px solid #f1c4c4;
     padding: 10px 14px;
     border-radius: 6px;
     margin-bottom: 16px;
     font-size: 14px;
+}
+
+/* Layout wrapper and header navigation styles */
+.wrap {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+main.wrap {
+    padding-top: 24px;
+    padding-bottom: 40px;
+}
+
+.site-header {
+    background-color: var(--teal-dark);
+    color: var(--white);
+    margin-bottom: 16px;
+}
+
+.site-header .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--white);
+    text-decoration: none;
+}
+
+.brand:hover {
+    color: var(--mist);
+}
+
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.nav a {
+    color: var(--mist);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.nav a:hover {
+    color: var(--white);
+    text-decoration: underline;
 }
