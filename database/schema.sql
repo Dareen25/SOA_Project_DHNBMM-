@@ -54,11 +54,7 @@ CREATE TABLE appointments (
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (patient_id) REFERENCES patients(patient_id),
-    FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id),
-    FOREIGN KEY (slot_id) REFERENCES slots(slot_id)
+        ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- 4. Billing Service
@@ -85,13 +81,8 @@ CREATE TABLE invoices (
         'CANCELLED'
     ) NOT NULL DEFAULT 'ISSUED',
 
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 
-    FOREIGN KEY (appointment_id)
-        REFERENCES appointments(appointment_id),
-
-    FOREIGN KEY (patient_id)
-        REFERENCES patients(patient_id)
 );
 
 -- 5. Notification Service
@@ -107,13 +98,8 @@ CREATE TABLE notification_log (
 
     message TEXT NOT NULL,
 
-    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 
-    FOREIGN KEY (appointment_id)
-        REFERENCES appointments(appointment_id),
-
-    FOREIGN KEY (patient_id)
-        REFERENCES patients(patient_id)
 );
 
 
