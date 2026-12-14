@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{appointmentUrl}}/api/appointments/book"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"patient_id": {{patientId}}, "doctor_id": {{doctorId}}, "slot_id": {{slot2Id}}, "reason": "Follow-up"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      pm.collectionVariables.set("appointmentId2", pm.response.json().appointment_id);
+    language: text/javascript
+order: 1000

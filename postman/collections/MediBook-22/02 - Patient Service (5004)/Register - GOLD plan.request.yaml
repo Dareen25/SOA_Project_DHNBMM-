@@ -1,0 +1,17 @@
+$kind: http-request
+description: Needs Billing running.
+url: "{{patientUrl}}/api/patients/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"name": "Gold Patient", "email": "gold{{$timestamp}}@test.com", "phone": "01012345670", "password": "secret123", "insurance_plan_code": "GOLD"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      pm.collectionVariables.set("patientIdGold", pm.response.json().patient_id);
+      pm.test("Plan is GOLD", function () { pm.expect(pm.response.json().insurance_plan_code).to.eql("GOLD"); });
+    language: text/javascript
+order: 6000

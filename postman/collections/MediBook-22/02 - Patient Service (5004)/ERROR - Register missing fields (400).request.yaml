@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{patientUrl}}/api/patients/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"email": "a@test.com"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 400", function () { pm.response.to.have.status(400); });
+      pm.test("Error code is VALIDATION_ERROR", function () { pm.expect(pm.response.json().error.code).to.eql("VALIDATION_ERROR"); });
+    language: text/javascript
+order: 10000

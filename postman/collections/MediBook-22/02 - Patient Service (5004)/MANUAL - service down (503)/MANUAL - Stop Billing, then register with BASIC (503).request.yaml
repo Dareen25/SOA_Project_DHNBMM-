@@ -1,0 +1,16 @@
+$kind: http-request
+description: Stop the Billing service (port 5003) first. Start it again afterwards.
+url: "{{patientUrl}}/api/patients/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"full_name": "X", "email": "down{{$timestamp}}@test.com", "phone": "01012345678", "password": "secret123", "insurance_plan_code": "BASIC"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 503", function () { pm.response.to.have.status(503); });
+      pm.test("Error code is SERVICE_UNAVAILABLE", function () { pm.expect(pm.response.json().error.code).to.eql("SERVICE_UNAVAILABLE"); });
+    language: text/javascript
+order: 1000

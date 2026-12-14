@@ -1,0 +1,14 @@
+$kind: http-request
+description: Called by the Appointment Service only (complete flow). Here we call it directly to reach the loyalty threshold for the Billing tests.
+url: "{{patient_url}}/api/patients/{{pid_gold}}/visits"
+method: PUT
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+
+      const j = pm.response.json();
+      pm.test("completed_visits is now 1", () => pm.expect(j.completed_visits).to.eql(1));
+      pm.collectionVariables.set("visits_gold", String(j.completed_visits));
+    language: text/javascript
+order: 8000

@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{patientUrl}}/api/patients/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"email": "{{patientEmail}}", "password": "secret123"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Returns patient_id and name", function () { var j = pm.response.json(); pm.expect(j).to.have.property("patient_id"); pm.expect(j).to.have.property("name"); });
+    language: text/javascript
+order: 7000

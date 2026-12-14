@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{billing_url}}/api/billing/plans/GOLD"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+
+      pm.test("GOLD = 80% up to 500.00", () => { const j = pm.response.json(); pm.expect(j.plan_code).to.eql("GOLD"); pm.expect(j.plan_name).to.eql("Gold Care"); pm.expect(j.coverage_percent).to.eql(80); pm.expect(j.max_coverage).to.eql(500); });
+    language: text/javascript
+order: 1000

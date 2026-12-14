@@ -1,0 +1,6 @@
+$kind: collection
+name: "02 - Failure scenarios (MANUAL: stop one service first)"
+description: |-
+  Skipped unless `down_service` matches. Stop the Doctor (5002) or Patient (5004) service, set the variable `down_service` to `doctor` / `patient`, and run the matching sub-folder. Billing must answer 503 SERVICE_UNAVAILABLE.
+  newman: --folder "Service down: doctor" --env-var down_service=doctor
+order: 3000

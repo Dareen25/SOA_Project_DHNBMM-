@@ -1,0 +1,11 @@
+$kind: collection
+name: "Service down: patient"
+description: STOP the Patient service (port 5004), then set `down_service` = patient and run this folder.
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      if (pm.variables.get("down_service") !== "patient") {
+        pm.execution.skipRequest();
+      }
+    language: text/javascript
+order: 2000

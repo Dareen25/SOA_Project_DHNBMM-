@@ -1,0 +1,3 @@
+$kind: collection
+description: Section 5.3. Expected amounts are calculated inside each test from team_number (20 + T booking fee, loyalty threshold 3 + (T mod 3), 10% discount) - change the team_number variable and the expectations follow.
+order: 2000

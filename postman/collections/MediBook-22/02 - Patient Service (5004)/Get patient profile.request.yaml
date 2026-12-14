@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{patientUrl}}/api/patients/{{patientId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Profile has required fields", function () { var j = pm.response.json(); ["patient_id","name","email","phone","insurance_plan_code","completed_visits"].forEach(function (k) { pm.expect(j).to.have.property(k); }); });
+      pm.test("No password_hash", function () { pm.expect(pm.response.json()).to.not.have.property("password_hash"); });
+    language: text/javascript
+order: 8000

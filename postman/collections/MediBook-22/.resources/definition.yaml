@@ -1,0 +1,72 @@
+$kind: collection
+description: |-
+  Complete merged Postman Collection v2.1 for MediBook-22 (Doctor, Patient, Billing, Appointment, and Notification Services).
+
+  How to run:
+  1. Start MySQL (clinic_system loaded) and all 5 services (ports 5001-5005).
+  2. Run folders 01 to 05 in order using Collection Runner (skip all MANUAL folders, as those require stopping a service manually).
+  3. Reset database with fresh schema.sql & sample_data.sql before a clean full run.
+variables:
+  appointmentUrl: http://localhost:5001
+  appointment_url: http://localhost:5001
+  doctorUrl: http://localhost:5002
+  doctor_url: http://localhost:5002
+  billingUrl: http://localhost:5003
+  billing_url: http://localhost:5003
+  patientUrl: http://localhost:5004
+  patient_url: http://localhost:5004
+  notificationUrl: http://localhost:5005
+  notification_url: http://localhost:5005
+  team_number: "22"
+  patientId: "1"
+  patientEmail: ""
+  run_id: ""
+  down_service: ""
+  pw: ""
+  pid_none: ""
+  pid_basic: ""
+  pid_gold: ""
+  pid_staff: ""
+  pid_apos: ""
+  email_none: ""
+  email_basic: ""
+  email_gold: ""
+  email_staff: ""
+  email_apos: ""
+  visits_gold: ""
+  d1_s1: ""
+  d1_s2: ""
+  d1_s3: ""
+  d1_date: ""
+  d2_s1: ""
+  d2_date: ""
+  d5_slot: ""
+  inv_appt: ""
+  appt1: ""
+  appt1_total: ""
+  appt2: ""
+  appt3: ""
+  appt3_total: ""
+  appt4: ""
+  appt4_total: ""
+  gold_visits_before_complete: ""
+  notif_count_before: ""
+  fail_slot: ""
+  fail_appt: ""
+  fail_pid: ""
+  fail_email: ""
+  fail_email_b: ""
+  fail_email_c: ""
+  clinic_name: MediBook-22
+  booking_fee: "42"
+  loyalty_threshold: "4"
+  doctorId: "1"
+  slotId: "1"
+  newSlotId: "2"
+  slot2Id: "3"
+  slot3Id: "4"
+  otherDoctorSlotId: "20"
+  appointmentId: "1"
+  patientIdBasic: ""
+  patientIdGold: ""
+  appointmentId2: ""

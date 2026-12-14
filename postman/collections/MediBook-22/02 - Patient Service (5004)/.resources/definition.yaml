@@ -1,0 +1,3 @@
+$kind: collection
+description: "Before running: start Patient (5004) and Billing (5003) and MySQL. Run top to bottom: the first register request saves patientId and patientEmail for the later requests. Run the MANUAL folder by hand, not in the Collection Runner."
+order: 2000

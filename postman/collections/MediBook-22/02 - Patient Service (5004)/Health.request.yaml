@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{patientUrl}}/health"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("Service is patient", function () { pm.expect(pm.response.json().service).to.eql("patient"); });
+      pm.test("Status is UP", function () { pm.expect(pm.response.json().status).to.eql("UP"); });
+    language: text/javascript
+order: 3000

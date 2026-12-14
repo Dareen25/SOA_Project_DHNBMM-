@@ -1,0 +1,36 @@
+$kind: http-request
+url: "{{patient_url}}/api/patients/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Gina Gold",
+      "email": "{{email_gold}}",
+      "phone": "01033333333",
+      "password": "{{pw}}",
+      "insurance_plan_code": "GOLD"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("email_gold", "gold_" + pm.collectionVariables.get("run_id") + "@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+
+      const j = pm.response.json();
+      pm.test("Returns the patient: id, name, email, phone, plan = GOLD, completed_visits = 0", () => {
+        pm.expect(j.patient_id).to.be.a("number");
+        pm.expect(j.name).to.eql("Gina Gold");
+        pm.expect(j.email).to.eql(pm.collectionVariables.get("email_gold"));
+        pm.expect(j.insurance_plan_code).to.eql("GOLD");
+        pm.expect(j.completed_visits).to.eql(0);
+      });
+      pm.test("password / password_hash are never returned", () => { pm.expect(j).to.not.have.property("password"); pm.expect(j).to.not.have.property("password_hash"); });
+      pm.collectionVariables.set("pid_gold", String(j.patient_id));
+      pm.collectionVariables.set("visits_gold", "0");
+    language: text/javascript
+order: 6000

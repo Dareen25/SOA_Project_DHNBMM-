@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{billing_url}}/api/billing/invoices/{{inv_appt}}/cancel"
+method: PUT
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Status is CANCELLED", () => pm.expect(pm.response.json().status).to.eql("CANCELLED"));
+    language: text/javascript
+order: 26000

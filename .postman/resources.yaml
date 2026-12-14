@@ -2,6 +2,10 @@
 workspace:
   id: d43eecc8-a05b-421f-8b00-46122f031253
 
+cloudResources:
+  collections:
+    ../postman/collections/MediBook-22: ffac6b89-e2be-4fa6-b6ce-12700f601980
+
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
 #localResources:

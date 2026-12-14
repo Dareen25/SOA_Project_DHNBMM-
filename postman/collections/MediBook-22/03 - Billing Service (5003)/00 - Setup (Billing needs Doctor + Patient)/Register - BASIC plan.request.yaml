@@ -1,0 +1,36 @@
+$kind: http-request
+description: The plan is checked by calling Billing GET /api/billing/plans/{plan_code}.
+url: "{{patient_url}}/api/patients/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Ben Basic",
+      "email": "{{email_basic}}",
+      "phone": "01022222222",
+      "password": "{{pw}}",
+      "insurance_plan_code": "BASIC"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("email_basic", "basic_" + pm.collectionVariables.get("run_id") + "@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 201", () => pm.response.to.have.status(201));
+
+      const j = pm.response.json();
+      pm.test("Returns the patient: id, name, email, phone, plan = BASIC, completed_visits = 0", () => {
+        pm.expect(j.patient_id).to.be.a("number");
+        pm.expect(j.name).to.eql("Ben Basic");
+        pm.expect(j.email).to.eql(pm.collectionVariables.get("email_basic"));
+        pm.expect(j.insurance_plan_code).to.eql("BASIC");
+        pm.expect(j.completed_visits).to.eql(0);
+      });
+      pm.test("password / password_hash are never returned", () => { pm.expect(j).to.not.have.property("password"); pm.expect(j).to.not.have.property("password_hash"); });
+      pm.collectionVariables.set("pid_basic", String(j.patient_id));
+    language: text/javascript
+order: 5000

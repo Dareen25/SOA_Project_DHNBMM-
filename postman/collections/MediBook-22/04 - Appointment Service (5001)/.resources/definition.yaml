@@ -1,0 +1,3 @@
+$kind: collection
+description: "Before running: start all 5 services, register a patient with the Patient collection (patientId), and make sure the slots in the variables are free slots of the right doctor. Reset slots with a fresh sample_data.sql before each full run. Run the MANUAL folder by hand, not in the Collection Runner. Order matters: Cancel and Complete runs last because it frees slots and changes appointment status."
+order: 4000

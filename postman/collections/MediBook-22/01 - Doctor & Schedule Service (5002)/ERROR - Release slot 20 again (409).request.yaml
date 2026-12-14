@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{doctorUrl}}/api/slots/20/release"
+method: PUT
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 409", function () { pm.response.to.have.status(409); });
+      pm.test("Error code is INVALID_STATUS", function () { pm.expect(pm.response.json().error.code).to.eql("INVALID_STATUS"); });
+    language: text/javascript
+order: 13000

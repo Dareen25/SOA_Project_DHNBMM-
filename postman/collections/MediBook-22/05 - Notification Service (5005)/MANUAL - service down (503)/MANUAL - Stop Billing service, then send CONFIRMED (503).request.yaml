@@ -1,0 +1,16 @@
+$kind: http-request
+description: Stop the Billing service (port 5003) first. Start it again afterwards.
+url: "{{notificationUrl}}/api/notifications/send"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"appointment_id": {{appointmentId}}, "type": "CONFIRMED"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 503", function () { pm.response.to.have.status(503); });
+      pm.test("Error code is SERVICE_UNAVAILABLE", function () { pm.expect(pm.response.json().error.code).to.eql("SERVICE_UNAVAILABLE"); });
+    language: text/javascript
+order: 2000

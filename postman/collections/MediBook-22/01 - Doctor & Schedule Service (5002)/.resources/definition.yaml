@@ -1,0 +1,3 @@
+$kind: collection
+description: "Run in order: the reserve/release requests on slot 20 depend on each other. The collection leaves the database unchanged."
+order: 1000
