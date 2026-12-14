@@ -37,8 +37,8 @@ VALUES
 
 -- 4. Create Database User
 
-CREATE USER 'clinic_user'@'localhost'
-IDENTIFIED BY 'choose_a_password';
+CREATE USER IF NOT EXISTS 'clinic_user'@'localhost'
+IDENTIFIED BY 'user';
 
 
 -- 5. Grant Permissions
