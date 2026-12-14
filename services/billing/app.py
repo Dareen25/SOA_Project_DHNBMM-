@@ -168,7 +168,7 @@ def build_price(patient_id, doctor_id):
         if plan is None:
             raise ApiError(404, "NOT_FOUND", f"Plan {plan_code} not found")
 
-    price = calculate(Decimal(str(doctor["consultation_fee"])), patient["completed_visits"], plan)
+    price = calculate(Decimal(str(doctor["consultation_fee"])), patient.get("completed_visits", 0), plan)
     return price, plan_code
 
 
@@ -250,4 +250,4 @@ def cancel_invoice(appointment_id):
 
 
 if __name__ == "__main__":
-    app.run(host=config.HOST, port=config.PORT, debug=True)
+    app.run(host=config.HOST, port=config.PORT, debug=False)
