@@ -29,14 +29,15 @@ one Java JSP web application and five Python Flask microservices that talk throu
 
 ## 1. Team
 
-| # | Name |
-| --- | ------ |
-| 1 | Nourhan Ahmed |
-| 2 | Malak Sabry |
-| 3 | Habiba osama |
-| 4 | Menna Samir |
-| 5 | Bassant Ahmed |
-| 6 | Dareen Elsayed |
+| # | Name | ID | Responsibility |
+|---|------|----|----------------|
+| 1 | Nourhan Ahmed | 20231194 | Web app: shared `ApiClient`, register, login, book, confirmation, my-appointments, doctor (F1), error pages, session |
+| 2 | Malak Sabry | 20230531 | Doctor & Schedule Service, `index.jsp`, `slots.jsp` |
+| 3 | Habiba osama | 20231045 | Patient Service; Appointment: cancel, complete, list by patient |
+| 4 | Menna Samir | 20220346 | Appointment: book, compensation, get one, reschedule (F2), list by doctor and date (F1); database scripts |
+| 5 | Bassant Ahmed | 20230094 | Billing Service |
+| 6 | Dareen Elsayed | 20231052 | Notification Service, Postman collection, README |
+
 
 ## 2. Features
 
