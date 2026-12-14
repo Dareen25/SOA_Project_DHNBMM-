@@ -1,0 +1,630 @@
+{
+  "info": {
+    "name": "MediBook-22 - Notification Service",
+    "description": "Before running: start all 5 services, register a patient and book one appointment (so appointment 1 has an invoice). Set appointmentId and patientId in the collection variables if they are not 1. The 'send' requests add rows to notification_log. Run the MANUAL folder by hand, not in the Collection Runner: each request needs a service stopped.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "notificationUrl",
+      "value": "http://localhost:5005"
+    },
+    {
+      "key": "appointmentId",
+      "value": "1"
+    },
+    {
+      "key": "patientId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Service is notification\", function () { pm.expect(pm.response.json().service).to.eql(\"notification\"); });",
+              "pm.test(\"Status is UP\", function () { pm.expect(pm.response.json().status).to.eql(\"UP\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{notificationUrl}}/health",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Send CONFIRMED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"2 rows logged\", function () { pm.expect(pm.response.json().logged).to.eql(2); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"CONFIRMED\"}"
+        },
+        "description": "Needs an existing appointment WITH an invoice (book it first). Check the Notification terminal for the EMAIL and SMS."
+      }
+    },
+    {
+      "name": "Send CANCELLED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"2 rows logged\", function () { pm.expect(pm.response.json().logged).to.eql(2); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"CANCELLED\"}"
+        }
+      }
+    },
+    {
+      "name": "Send COMPLETED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"2 rows logged\", function () { pm.expect(pm.response.json().logged).to.eql(2); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"COMPLETED\"}"
+        }
+      }
+    },
+    {
+      "name": "Send RESCHEDULED (F2)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+              "pm.test(\"2 rows logged\", function () { pm.expect(pm.response.json().logged).to.eql(2); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"RESCHEDULED\"}"
+        }
+      }
+    },
+    {
+      "name": "List notifications of patient",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Body is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });",
+              "pm.test(\"Has at least 2 rows\", function () { pm.expect(pm.response.json().length).to.be.at.least(2); });",
+              "pm.test(\"Channels are EMAIL or SMS\", function () { pm.response.json().forEach(function (n) { pm.expect([\"EMAIL\",\"SMS\"]).to.include(n.channel); }); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications?patient_id={{patientId}}",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications"
+          ],
+          "query": [
+            {
+              "key": "patient_id",
+              "value": "{{patientId}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - Send without appointment_id (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\": \"CONFIRMED\"}"
+        }
+      }
+    },
+    {
+      "name": "ERROR - Send with invalid type (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": 1, \"type\": \"HELLO\"}"
+        }
+      }
+    },
+    {
+      "name": "ERROR - Send with negative appointment_id (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": -5, \"type\": \"CONFIRMED\"}"
+        }
+      }
+    },
+    {
+      "name": "ERROR - Body is not a JSON object (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "[]"
+        }
+      }
+    },
+    {
+      "name": "ERROR - Send for appointment 999 (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });",
+              "pm.test(\"Error code is NOT_FOUND\", function () { pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications/send",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications",
+            "send"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"appointment_id\": 999, \"type\": \"CONFIRMED\"}"
+        }
+      }
+    },
+    {
+      "name": "ERROR - List without patient_id (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ERROR - List with patient_id=abc (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });",
+              "pm.test(\"Error code is VALIDATION_ERROR\", function () { pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{notificationUrl}}/api/notifications?patient_id=abc",
+          "host": [
+            "{{notificationUrl}}"
+          ],
+          "path": [
+            "api",
+            "notifications"
+          ],
+          "query": [
+            {
+              "key": "patient_id",
+              "value": "abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "MANUAL - service down (503)",
+      "item": [
+        {
+          "name": "MANUAL - Stop Patient service, then send (503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error code is SERVICE_UNAVAILABLE\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/send",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"CANCELLED\"}"
+            },
+            "description": "Stop the Patient service (port 5004) first. Start it again afterwards."
+          }
+        },
+        {
+          "name": "MANUAL - Stop Billing service, then send CONFIRMED (503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error code is SERVICE_UNAVAILABLE\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/send",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"CONFIRMED\"}"
+            },
+            "description": "Stop the Billing service (port 5003) first. Start it again afterwards."
+          }
+        },
+        {
+          "name": "MANUAL - Stop Appointment service, then send (503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 503\", function () { pm.response.to.have.status(503); });",
+                  "pm.test(\"Error code is SERVICE_UNAVAILABLE\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/send",
+              "host": [
+                "{{notificationUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"appointment_id\": {{appointmentId}}, \"type\": \"CONFIRMED\"}"
+            },
+            "description": "Stop the Appointment service (port 5001) first. Start it again afterwards."
+          }
+        }
+      ]
+    }
+  ]
+}
