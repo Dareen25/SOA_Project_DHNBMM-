@@ -379,6 +379,177 @@ def reschedule(appointment_id):
 # ==============================================================================
 
 
+#- warning: مشكلة حصلت، لكن ممكن العملية تكمل.
+#- error: مشكلة مهمة محتاجة متابعة.
+
+# cancel app >> release slot (if not then restore app status if fail then function fail)
+#>>release slot fail stop the function
+#>> billing fail dont stop the function
+@app.put("/api/appointments/<int:appointment_id>/cancel")
+def cancel_appointment(appointment_id):
+
+    appointment = find_appointment(appointment_id)
+
+    # 1. Check appointment
+    if not appointment:
+        raise ApiError(404, "NOT_FOUND",
+                       "There is no appointment with this ID")
+
+    if appointment.get("status") != "CONFIRMED":
+        raise ApiError(409, "INVALID_STATUS",
+                       "Only confirmed appointments can be cancelled")
+
+    slot_id = appointment.get("slot_id")
+
+    # 2. Update appointment status
+    try:
+        changed_count, _ = execute(
+            "UPDATE appointments SET status = %s "
+            "WHERE appointment_id = %s AND status = %s",
+            ("CANCELLED", appointment_id, "CONFIRMED")
+        )
+    except mysql.connector.Error:
+        raise ApiError(503, "SERVICE_UNAVAILABLE",
+                       "Database is unavailable")
+
+    if changed_count == 0:
+        raise ApiError(409, "INVALID_STATUS",
+                       "Appointment status could not be updated")
+
+    # 3. Release the slot
+    try:
+        release_slot(slot_id)
+
+    except ApiError as exc:
+        # Restore appointment status because slot release failed
+        try:
+            execute(
+                "UPDATE appointments SET status = %s "
+                "WHERE appointment_id = %s AND status = %s",
+                ("CONFIRMED", appointment_id, "CANCELLED")
+            )
+            # if an error in restore app status (then) raise the release error and stop
+        except mysql.connector.Error:
+            raise ApiError(
+                503, "SERVICE_UNAVAILABLE",
+                "Slot release failed, and appointment status "
+                "could not be restored"
+            )
+
+        raise exc
+
+    # 4. Cancel Billing invoice
+    billing_error = None
+
+    try:
+        response = call_service(
+            "PUT",
+            f"{config.BILLING_URL}/api/billing/invoices/{appointment_id}/cancel",
+            "Billing"
+        )
+
+        if response.status_code != 200:
+            raise ApiError(
+                503, "SERVICE_UNAVAILABLE",
+                "Billing Service could not cancel the invoice"
+            )
+    # take the error to be raised after notification 
+    except ApiError as exc:
+        billing_error = exc.message
+
+    # 5. Send notification
+    notification = send_notification(
+        appointment_id, "CANCELLED", app.logger
+    )
+
+    # 6. Raise error if Billing failed
+    if billing_error:
+        raise ApiError(
+            503, "PARTIAL_FAILURE",
+            "Appointment was cancelled successfully and slot was released, "
+            "but invoice cancellation failed: " + billing_error
+        )
+
+    # 7. Return updated appointment
+    updated_appointment = find_appointment(appointment_id)
+    result = appointment_json(updated_appointment)
+
+    return jsonify(result), 200
+
+# complete app >> update visits 
+# >> update visits  failure dont stop the function
+@app.put("/api/appointments/<int:appointment_id>/complete")
+def complete_appointment(appointment_id):
+
+    appointment = find_appointment(appointment_id)
+
+    # 1. Check appointment
+    if not appointment:
+        raise ApiError(404, "NOT_FOUND",
+                       "There is no appointment with this ID")
+
+    if appointment.get("status") != "CONFIRMED":
+        raise ApiError(409, "INVALID_STATUS",
+                       "Only confirmed appointments can be completed")
+
+    patient_id = appointment.get("patient_id")
+
+    # 2. Update appointment status
+    try:
+        changed_count, _ = execute(
+            "UPDATE appointments SET status = %s "
+            "WHERE appointment_id = %s AND status = %s",
+            ("COMPLETED", appointment_id, "CONFIRMED")
+        )
+
+    except mysql.connector.Error:
+        raise ApiError(503, "SERVICE_UNAVAILABLE",
+                       "Database is unavailable")
+
+    if changed_count == 0:
+        raise ApiError(409, "INVALID_STATUS",
+                       "Appointment status could not be updated to completed")
+
+    # 3. Update patient's completed visits
+    visits_error = None
+
+    try:
+        response = call_service(
+            "PUT",
+            f"{config.PATIENT_URL}/api/patients/{patient_id}/visits",
+            "Patient"
+        )
+
+        if response.status_code != 200:
+            raise ApiError(
+                503, "SERVICE_UNAVAILABLE",
+                "Patient Service could not update completed visits"
+            )
+
+    except ApiError as exc:
+        visits_error = exc.message 
+
+    # 4. Send notification
+    notification = send_notification(
+        appointment_id, "COMPLETED", app.logger
+    )
+
+    # 5. Raise error if Patient Service failed # delayed the error so notification is done first
+    if visits_error:
+        raise ApiError(
+            503, "PARTIAL_FAILURE",
+            "Appointment was completed successfully, "
+            "but patient's completed visits were not updated: "
+            + visits_error
+        )
+
+    # 6. Return updated appointment
+    updated_appointment = find_appointment(appointment_id)
+    result = appointment_json(updated_appointment)
+
+    return jsonify(result), 200
+
+
 if __name__ == "__main__":
     # threaded=True matters: during book, Notification calls THIS service back
     # (GET /api/appointments/{id}) while we are still waiting for its answer.
