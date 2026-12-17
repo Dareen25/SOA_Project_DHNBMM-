@@ -16,7 +16,6 @@ DB_CONFIG = {
     "connection_timeout": 3,
 }
 
-BILLING_URL = os.environ.get(
-    "BILLING_URL",
-    "http://localhost:5003"
-)
+BILLING_URL = os.environ.get( "BILLING_URL", "http://localhost:5003")
+APPOINTMENT_URL = os.environ.get("APPOINTMENT_URL", "http://localhost:5001")
+
