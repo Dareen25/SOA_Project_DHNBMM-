@@ -8,7 +8,7 @@ import re # for match patern
 
 from config import (
     SERVICE_NAME, HOST, PORT,
-    DB_CONFIG, BILLING_URL
+    DB_CONFIG, BILLING_URL ,APPOINTMENT_URL
 )
 
 app = Flask(__name__)
@@ -405,7 +405,43 @@ def update_visits(patient_id):
                 conn.close()
     
 
+# ==================================================
+# list appointments
+#GET /api/patients/{patient_id}/appointments
+# ==================================================
 
+@app.route("/api/patients/<int:patient_id>/appointments", methods=["GET"])
+def list_patient_appointments(patient_id):
+
+    try:
+        response = requests.get(
+            f"{APPOINTMENT_URL}/api/appointments",
+            params={"patient_id": patient_id},
+            timeout=3
+        )
+
+        if response.status_code != 200:
+            return error_response(
+                "APPOINTMENT_SERVICE_ERROR",
+                "Appointment Service could not retrieve appointments",
+                response.status_code
+            )
+
+        return jsonify(response.json()), 200
+
+    except requests.RequestException:
+        return error_response(
+            "SERVICE_UNAVAILABLE",
+            "Appointment Service is not available",
+            503
+        )
+
+    except ValueError:
+        return error_response(
+            "SERVICE_UNAVAILABLE",
+            "Appointment Service returned invalid JSON",
+            503 # not 400 bec the problem is from server not  client
+        )
 
 # ==================================================
 # HEALTH CHECK
