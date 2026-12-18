@@ -1,28 +1,4 @@
-### Appointment Service + Database + Configuration
-
-**Appointment Service:**
-- `app.py`: Implement the Appointment Service using Flask (Port 5001).
-- `config.py`: Centralize database settings and URLs for all dependent services.
-- `requirements.txt`: Specify the required Python libraries and dependencies (Flask, requests, mysql-connector-python).
-- `helpers.py` (optional): Shared helper functions for API calls, database connections, and error handling.
-
-**Appointment Endpoints:**
-- `POST /api/appointments/book`: Complete the 8 booking steps.
-- Implement compensation if Billing fails.
-- Handle service failures and return clean `503 SERVICE_UNAVAILABLE` responses.
-- `GET /api/appointments/{id}`.
-- `GET /api/appointments?doctor_id&date` (F1).
-- `PUT /api/appointments/{id}/reschedule` (F2).
-
-**Database (Phase 1):**
-- `schema.sql`: Create the required database tables, including the Appointment table.
-- `sample_data.sql`: Insert the required sample data in coordination with the team.
-- `GET /health`: Implement the Appointment Service health-check endpoint.
-
-**Coordination:**
-- Coordinate with Member 3 to integrate `cancel`, `complete`, and `GET ?patient_id` into the same Appointment Service without conflicting changes to `app.py`.
-
-**Testing:**
-- Prepare Postman requests and error cases for all assigned endpoints and send them to Member 6 for the final collection.
-
-**Phases:** 1, 2, and 3.
+flask
+mysql-connector-python
+requests
+werkzeug
