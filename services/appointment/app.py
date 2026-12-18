@@ -273,54 +273,15 @@ def list_for_doctor_day():
 # ---------- Patient's list (newest first) ----------
 def list_for_patient():
     """GET /api/appointments?patient_id=3 : newest first.
-    Adds doctor_name, slot_date and start_time."""
+    Adds doctor_name, slot_date and start_time because the Patient service
+    and my-appointments.jsp show them."""
+    patient_id = parse_positive_int(request.args.get("patient_id"), "patient_id")
 
-    # 1. Validate patient_id
-    patient_id = parse_positive_int(
-        request.args.get("patient_id"), "patient_id"
+    rows = query_all(
+        "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status"
+        " FROM appointments WHERE patient_id = %s ORDER BY appointment_id DESC",
+        (patient_id,),
     )
-    
-
-    try:
-        # 2. Get patient's appointments from our database
-        rows = query_all(
-            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status"
-            " FROM appointments WHERE patient_id = %s ORDER BY appointment_id DESC",
-            (patient_id,),
-        )
-
-        # 3. Get doctor and slot details from their services
-        lookup = Lookup()
-        result = []
-
-        for row in rows:
-            doctor = lookup.doctor(row["doctor_id"])
-            slot = lookup.slot(row["slot_id"])
-
-            item = appointment_json(row)
-            item["doctor_name"] = doctor["name"] if doctor else None
-            item["slot_date"] = slot["slot_date"] if slot else None
-            item["start_time"] = slot["start_time"] if slot else None
-
-            result.append(item)
-
-        return jsonify(result), 200
-
-    except ApiError:
-        # Keep the original error status and message
-        raise
-
-    except mysql.connector.Error:
-        raise ApiError(
-            503, "SERVICE_UNAVAILABLE",
-            "Could not retrieve patient appointments because the database is unavailable"
-        )
-
-    except (KeyError, TypeError, ValueError):
-        raise ApiError(
-            503, "SERVICE_UNAVAILABLE",
-            "Could not retrieve patient appointments because the returned data is invalid"
-        )
 
     lookup = Lookup()
     result = []
