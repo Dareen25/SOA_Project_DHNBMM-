@@ -12,3 +12,4 @@ __pycache__/
 *.pyc
 vevn/
 fake.py
+postman/collections/
