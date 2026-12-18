@@ -33,13 +33,45 @@ public class DoctorDashboardServlet extends HttpServlet {
             date = LocalDate.now().toString();
         }
 
+        // doctor_id and date are put into a URL: accept only digits and YYYY-MM-DD
+        if ((!doctorId.isEmpty() && !doctorId.matches("[0-9]{1,9}"))
+                || !date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            req.setAttribute("errorMessage", "Please choose a doctor and a valid date (YYYY-MM-DD).");
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
+        }
+
+        // The doctors for the drop-down (Doctor & Schedule Service)
+        List doctors = new ArrayList();
+        ApiClient.ApiResponse doctorsResp = ApiClient.get(ApiClient.getProperty("service.doctor.url") + "/api/doctors");
+        if (doctorsResp.statusCode != 200) {
+            req.setAttribute("errorMessage", extractErrorMessage(doctorsResp.body));
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
+        }
+        try {
+            for (JsonElement elem : JsonParser.parseString(doctorsResp.body).getAsJsonArray()) {
+                JsonObject item = elem.getAsJsonObject();
+                Map row = new HashMap();
+                row.put("doctor_id", getAsStringSafe(item, "doctor_id"));
+                row.put("name", getAsStringSafe(item, "name"));
+                row.put("specialty", getAsStringSafe(item, "specialty"));
+                doctors.add(row);
+            }
+        } catch (RuntimeException e) {
+            req.setAttribute("errorMessage", "The doctor service sent an unexpected reply, please try again");
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
+        }
+
         // Hold mapped appointment rows to pass cleanly to doctor.jsp
         List appointments = new ArrayList();
 
         // Only call the Appointments microservice when a doctor ID is provided
         if (!doctorId.isEmpty()) {
             String baseUrl = ApiClient.getProperty("service.appointment.url");
-            String url = baseUrl + "/api/appointments?doctor_id=" + doctorId + "&date=" + date;
+            String url = baseUrl + "/api/appointments?doctor_id=" + ApiClient.encode(doctorId)
+                    + "&date=" + ApiClient.encode(date);
 
             // Execute HTTP GET request via shared ApiClient helper
             ApiClient.ApiResponse apiResp = ApiClient.get(url);
@@ -87,6 +119,7 @@ public class DoctorDashboardServlet extends HttpServlet {
         }
 
         // Attach filter values and appointment list to request scope for doctor.jsp
+        req.setAttribute("doctors", doctors);
         req.setAttribute("doctorId", doctorId);
         req.setAttribute("selectedDate", date);
         req.setAttribute("appointments", appointments);
@@ -112,6 +145,13 @@ public class DoctorDashboardServlet extends HttpServlet {
             return;
         }
 
+        // The id is placed inside a URL path: digits only
+        if (!appointmentId.matches("[0-9]{1,9}")) {
+            req.setAttribute("errorMessage", "Invalid appointment ID.");
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
+        }
+
         // Build endpoint URL for marking the specific appointment as COMPLETED
         String baseUrl = ApiClient.getProperty("service.appointment.url");
         String url = baseUrl + "/api/appointments/" + appointmentId + "/complete";
@@ -124,10 +164,10 @@ public class DoctorDashboardServlet extends HttpServlet {
             String redirectUrl = req.getContextPath() + "/doctor";
             StringBuilder query = new StringBuilder();
             if (!doctorId.isEmpty()) {
-                query.append("?doctor_id=").append(doctorId);
+                query.append("?doctor_id=").append(ApiClient.encode(doctorId));
             }
             if (!date.isEmpty()) {
-                query.append(query.length() == 0 ? "?" : "&").append("date=").append(date);
+                query.append(query.length() == 0 ? "?" : "&").append("date=").append(ApiClient.encode(date));
             }
             resp.sendRedirect(redirectUrl + query.toString());
         } else {

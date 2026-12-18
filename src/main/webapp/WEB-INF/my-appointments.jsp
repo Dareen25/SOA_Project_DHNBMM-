@@ -1,117 +1,64 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ page import="java.util.List" %>
-<%@ page import="java.util.Map" %>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediBook - My Appointments</title>
-    <!-- Link shared stylesheet for consistent UI styling -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
-</head>
-<body>
-<!-- Main container for navigation, patient summary, and appointments list -->
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="java.util.List, java.util.Map, com.example.medibook.Html" %>
+<%
+    String pageTitle = "My appointments";
+    List appointments = (List) request.getAttribute("appointments");
+%>
+<%@ include file="/WEB-INF/jspf/header.jspf" %>
+
 <div class="container">
-    <!-- Top navigation bar -->
-    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
-        <span>Welcome, <strong>${not empty sessionScope.patient_name ? sessionScope.patient_name : "Patient"}</strong></span>
-        <div style="display:flex; gap:14px; flex-wrap:wrap;">
-            <a href="${pageContext.request.contextPath}/book">Book Appointment</a>
-            <a href="${pageContext.request.contextPath}/my-appointments">My Appointments</a>
-            <a href="${pageContext.request.contextPath}/logout">Logout</a>
-        </div>
-    </div>
-    <hr style="margin: 16px 0 24px 0; border: none; border-top: 1px solid #e9ecef;">
+    <h2>My appointments</h2>
 
-    <h2>My Appointments</h2>
-
-    <%
-        // Optional patient summary info such as insurance plan and completed visits count
-        if (request.getAttribute("insurancePlanCode") != null || request.getAttribute("completedVisits") != null) {
-    %>
-    <div style="background-color:#f8f9fa; padding:12px 16px; border-radius:6px; margin-bottom:20px; font-size:14px;">
-        <%
-            if (request.getAttribute("insurancePlanCode") != null) {
-        %>
-        <span><strong>Insurance Plan:</strong> <%= request.getAttribute("insurancePlanCode") %></span>
-        <%
-            }
-            if (request.getAttribute("completedVisits") != null) {
-                if (request.getAttribute("insurancePlanCode") != null) {
-        %>
+    <%-- Profile part of the Patient Service answer --%>
+    <% if (request.getAttribute("insurancePlanCode") != null || request.getAttribute("completedVisits") != null) { %>
+    <div style="background-color:#f2f6f7; padding:12px 16px; border-radius:6px; margin-bottom:20px; font-size:14px;">
+        <span><strong>Insurance plan:</strong> <%= Html.esc(request.getAttribute("insurancePlanCode") == null ? "none" : request.getAttribute("insurancePlanCode")) %></span>
         <span>&nbsp;|&nbsp;</span>
-        <%
-            }
-        %>
-        <span><strong>Completed Visits:</strong> <%= request.getAttribute("completedVisits") %></span>
-        <%
-            }
-        %>
+        <span><strong>Completed visits:</strong> <%= Html.esc(request.getAttribute("completedVisits")) %></span>
     </div>
-    <%
-        }
+    <% } %>
 
-        List appointments = (List) request.getAttribute("appointments");
-        if (appointments == null || appointments.isEmpty()) {
-    %>
-    <!-- Empty state message when the patient has no appointments -->
-    <p style="text-align:center;">You have no appointments yet.</p>
-    <%
-    } else {
-    %>
-    <!-- Appointments table -->
+    <% if (appointments == null || appointments.isEmpty()) { %>
+    <p style="text-align:center;">You have no appointments yet.
+        <a href="<%= request.getContextPath() %>/doctors">Book one</a></p>
+    <% } else { %>
     <table>
         <thead>
         <tr>
-            <th>ID</th>
-            <th>Doctor</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Reason</th>
-            <th>Status</th>
-            <th>Action</th>
+            <th>ID</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Action</th>
         </tr>
         </thead>
         <tbody>
         <%
-            // Render each appointment row and show Cancel button only for CONFIRMED status
             for (Object obj : appointments) {
                 Map appt = (Map) obj;
+                String apptId = String.valueOf(appt.get("appointment_id"));
+                boolean confirmed = "CONFIRMED".equalsIgnoreCase(String.valueOf(appt.get("status")));
         %>
         <tr>
-            <td><%= appt.get("appointment_id") %></td>
-            <td><%= appt.get("doctor_name") %></td>
-            <td><%= appt.get("slot_date") %></td>
-            <td><%= appt.get("start_time") %></td>
-            <td><%= appt.get("reason") %></td>
-            <td><%= appt.get("status") %></td>
+            <td><%= Html.esc(apptId) %></td>
+            <td><%= Html.esc(appt.get("doctor_name")) %></td>
+            <td><%= Html.esc(appt.get("slot_date")) %></td>
+            <td><%= Html.esc(appt.get("start_time")) %></td>
+            <td><%= Html.esc(appt.get("reason")) %></td>
+            <td><%= Html.esc(appt.get("status")) %></td>
             <td>
-                <%
-                    if ("CONFIRMED".equalsIgnoreCase(String.valueOf(appt.get("status")))) {
-                %>
-                <!-- Cancel form for confirmed appointments -->
-                <form method="post" action="${pageContext.request.contextPath}/cancel" style="display:inline;">
-                    <input type="hidden" name="appointment_id" value="<%= appt.get("appointment_id") %>">
+                <% if (confirmed) { %>
+                <!-- Reschedule (F2) and Cancel are offered only for CONFIRMED appointments -->
+                <a class="btn btn-sm" href="<%= request.getContextPath() %>/reschedule?appointment_id=<%= Html.esc(apptId) %>">Reschedule</a>
+                <form method="post" action="<%= request.getContextPath() %>/cancel" style="display:inline;">
+                    <input type="hidden" name="appointment_id" value="<%= Html.esc(apptId) %>">
                     <button type="submit" class="btn-sm btn-danger">Cancel</button>
                 </form>
-                <%
-                } else {
-                %>
+                <% } else { %>
                 <span>-</span>
-                <%
-                    }
-                %>
+                <% } %>
             </td>
         </tr>
-        <%
-            }
-        %>
+        <% } %>
         </tbody>
     </table>
-    <%
-        }
-    %>
+    <% } %>
 </div>
-</body>
-</html>
+
+<%@ include file="/WEB-INF/jspf/footer.jspf" %>

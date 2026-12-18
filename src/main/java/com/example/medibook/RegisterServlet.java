@@ -7,7 +7,6 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.Set;
 
@@ -61,22 +60,8 @@ public class RegisterServlet extends HttpServlet {
         ApiClient.ApiResponse apiResp = ApiClient.postJson(baseUrl + "/api/patients/register", payload.toString());
 
         if (apiResp.statusCode == 200 || apiResp.statusCode == 201) {
-            // Store basic session attributes if returned by service
-            try {
-                JsonObject bodyJson = JsonParser.parseString(apiResp.body).getAsJsonObject();
-                HttpSession session = req.getSession(true);
-                session.setAttribute("patient_email", email);
-                session.setAttribute("patient_name", fullName);
-                session.setAttribute("insurance_plan_code", planCode);
-                if (bodyJson.has("patient_id") && !bodyJson.get("patient_id").isJsonNull()) {
-                    session.setAttribute("patient_id", bodyJson.get("patient_id").getAsInt());
-                } else if (bodyJson.has("id") && !bodyJson.get("id").isJsonNull()) {
-                    session.setAttribute("patient_id", bodyJson.get("id").getAsInt());
-                }
-            } catch (Exception ignored) {
-            }
-
-            resp.sendRedirect(req.getContextPath() + "/login");
+            // Registered: the patient now logs in with the new account
+            resp.sendRedirect(req.getContextPath() + "/login?registered=1");
         } else if (apiResp.statusCode == 400 || apiResp.statusCode == 409) {
             // Show validation or duplicate email error back on register.jsp
             req.setAttribute("errorMessage", extractErrorMessage(apiResp.body));

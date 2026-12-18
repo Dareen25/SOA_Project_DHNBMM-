@@ -5,6 +5,7 @@ from mysql.connector import IntegrityError
 import mysql.connector
 import requests
 import re # for match patern
+from urllib.parse import quote
 from werkzeug.exceptions import HTTPException
 
 from config import (
@@ -13,22 +14,6 @@ from config import (
 )
 
 app = Flask(__name__)
-
-
-# Explanation: Flask 404/405 responses are HTML by default unless handled explicitly.
-# This handler keeps every Patient Service error in the assignment's JSON format.
-@app.errorhandler(HTTPException)
-def handle_http_error(exc):
-    code = "NOT_FOUND" if exc.code == 404 else "VALIDATION_ERROR"
-    message = "Resource not found" if exc.code == 404 else exc.description
-    return error_response(code, message, exc.code)
-
-
-# Explanation: database failures must return the same JSON 503 format instead
-# of allowing Flask or mysql-connector to leak an HTML/exception response.
-@app.errorhandler(mysql.connector.Error)
-def handle_database_error(exc):
-    return error_response("SERVICE_UNAVAILABLE", "Database is unavailable", 503)
 
 
 # ==================================================
@@ -52,6 +37,31 @@ def error_response(code, message, status):
             "message": message
         }
     }), status
+
+# ==================================================
+# GLOBAL ERROR HANDLERS
+# Ground rules 3 and 5: every error is JSON in the one format,
+# never an HTML page (unknown route, wrong method, crash, DB down).
+# ==================================================
+
+@app.errorhandler(mysql.connector.Error)
+def handle_database_error(exc):
+    app.logger.error("Database error: %s", exc)
+    return error_response("SERVICE_UNAVAILABLE", "Database is unavailable", 503)
+
+
+@app.errorhandler(HTTPException)
+def handle_http_error(exc):
+    codes = {400: "VALIDATION_ERROR", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
+    message = "Resource not found" if exc.code == 404 else exc.description
+    return error_response(codes.get(exc.code, "HTTP_ERROR"), message, exc.code)
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(exc):
+    app.logger.exception("Unexpected error")
+    return error_response("INTERNAL_ERROR", "Unexpected server error", 500)
+
 
 # Helper functions
 def get_patient_profile_by_id(patient_id):
@@ -129,7 +139,7 @@ def validate_patient_data(data):  # take data as Dict
         return "Invalid email"
 
     # Phone must contain exactly 11 digits and start with 01
-    if not isinstance(phone, str) or not re.fullmatch(r"01\d{9}", phone):
+    if not isinstance(phone, str) or not re.fullmatch(r"01[0-9]{9}", phone):
         return "Phone must be 11 digits and start with 01"
 
     # Password must contain at least 6 characters
@@ -174,6 +184,8 @@ def register():
     # Convert it to None so MySQL stores NULL.
     if isinstance(plan_code, str) and plan_code.strip().lower() in ("", "none"):
         plan_code = None
+    elif isinstance(plan_code, str):
+        plan_code = plan_code.strip().upper()   # plan codes are stored in upper case
 
     # 4. If a plan was selected, verify it through Billing Service
     if plan_code is not None:
@@ -187,7 +199,7 @@ def register():
 
         try:
             response = requests.get(
-                f"{BILLING_URL}/api/billing/plans/{plan_code}",
+                f"{BILLING_URL}/api/billing/plans/{quote(plan_code, safe='')}",
                 timeout=3
             )
 
@@ -316,8 +328,10 @@ def login() :
     if not isinstance(email, str) or "@" not in email:
         return error_response("VALIDATION_ERROR", "Invalid email", 400)
     
-    if not isinstance(password, str) or len(password) < 6:
-         return error_response("VALIDATION_ERROR", "Password must be at least 6 characters", 400)
+    if not isinstance(password, str):
+        return error_response("VALIDATION_ERROR", "Invalid password", 400)
+    # NOTE: no length check here. A wrong password is always 401 INVALID_CREDENTIALS,
+    # even a short one (the 6-character rule only applies when registering).
 
     
     # search/check in database
@@ -361,7 +375,7 @@ def get_patient(patient_id):
                 "Database is unavailable",
                 503
             )
-
+        
 
 
 # ==================================================
@@ -423,58 +437,49 @@ def update_visits(patient_id):
     
 
 # ==================================================
-# list appointments
-#GET /api/patients/{patient_id}/appointments
+# PATIENT PROFILE + APPOINTMENTS
+# GET /api/patients/{patient_id}/appointments
+# Returns the profile together with the appointment list,
+# which is fetched from the Appointment Service (we never read its table).
 # ==================================================
 
 @app.route("/api/patients/<int:patient_id>/appointments", methods=["GET"])
 def list_patient_appointments(patient_id):
-    # Explanation: the patient history must first prove that the patient exists,
-    # then combine that profile with the appointments returned by Appointment.
+
+    # 1. The patient must exist (404) - this is our own table
     profile = get_patient_profile_by_id(patient_id)
     if not profile:
-        return error_response("NOT_FOUND", "Patient not found", 404)
+        return error_response("NOT_FOUND", f"Patient {patient_id} not found", 404)
 
+    # 2. Ask the Appointment Service for this patient's appointments
     try:
         response = requests.get(
             f"{APPOINTMENT_URL}/api/appointments",
             params={"patient_id": patient_id},
             timeout=3
         )
-
-        if response.status_code == 404:
-            return error_response("NOT_FOUND", "Patient not found", 404)
-        if response.status_code != 200:
-            return error_response(
-                "SERVICE_UNAVAILABLE",
-                "Appointment Service could not retrieve appointments",
-                503
-            )
-
         appointments = response.json()
-        if not isinstance(appointments, list):
-            return error_response(
-                "SERVICE_UNAVAILABLE",
-                "Appointment Service returned invalid JSON",
-                503
-            )
 
-        profile["appointments"] = appointments
-        return jsonify(profile), 200
-
-    except requests.RequestException:
+    except (requests.RequestException, ValueError):
+        # down, timed out, or did not answer JSON
         return error_response(
             "SERVICE_UNAVAILABLE",
-            "Appointment Service is not available",
+            "Appointment Service is unavailable",
             503
         )
 
-    except ValueError:
+    # Any answer other than 200 means we cannot trust the data: 503
+    if response.status_code != 200 or not isinstance(appointments, list):
         return error_response(
             "SERVICE_UNAVAILABLE",
-            "Appointment Service returned invalid JSON",
-            503 # not 400 bec the problem is from server not  client
+            "Appointment Service is unavailable",
+            503
         )
+
+    # 3. Profile + list in one JSON object
+    result = dict(profile)
+    result["appointments"] = appointments
+    return jsonify(result), 200
 
 # ==================================================
 # HEALTH CHECK
@@ -490,4 +495,4 @@ def health():
 
 ####### RUN the Service
 if __name__ == "__main__":
-    app.run(host=HOST, port=PORT, debug=False)
+    app.run(host=HOST, port=PORT, debug=False, threaded=True)

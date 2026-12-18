@@ -1,63 +1,48 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediBook - Book Appointment</title>
-    <!-- Link shared stylesheet for consistent UI styling -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
-</head>
-<body>
-<!-- Centered card container for appointment booking and optional price quote -->
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="com.example.medibook.Html" %>
+<%
+    // Everything below is prepared by QuoteServlet (doctor, slot and the Billing quote)
+    String doctorId = String.valueOf(request.getAttribute("doctorId"));
+    String slotId = String.valueOf(request.getAttribute("slotId"));
+    String pageTitle = "Book an appointment";
+%>
+<%@ include file="/WEB-INF/jspf/header.jspf" %>
+
+<!-- Booking summary, price breakdown, and the form that confirms the booking -->
 <div class="card">
-    <!-- Top navigation links for patient session -->
-    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px; font-size:13px;">
-        <span>Welcome, <strong>${not empty sessionScope.patient_name ? sessionScope.patient_name : "Patient"}</strong></span>
-        <div style="display:flex; gap:10px;">
-            <a href="${pageContext.request.contextPath}/my-appointments">My Appointments</a>
-            <a href="${pageContext.request.contextPath}/logout">Logout</a>
-        </div>
+    <h2>Book an appointment</h2>
+
+    <!-- Booking summary -->
+    <p style="margin-bottom: 6px;"><strong>Doctor:</strong> <%= Html.esc(request.getAttribute("doctorName")) %>
+        (<%= Html.esc(request.getAttribute("doctorSpecialty")) %>)</p>
+    <p style="margin-bottom: 6px;"><strong>Room:</strong> <%= Html.esc(request.getAttribute("doctorRoom")) %></p>
+    <p style="margin-bottom: 6px;"><strong>Date:</strong> <%= Html.esc(Html.friendlyDate(String.valueOf(request.getAttribute("slotDate")))) %></p>
+    <p style="margin-bottom: 16px;"><strong>Time:</strong> <%= Html.esc(request.getAttribute("startTime")) %></p>
+
+    <!-- Price breakdown (Billing quote) shown BEFORE the patient confirms -->
+    <div style="background-color:#f2f6f7; padding:14px 16px; border-radius:8px; border:1px solid #d7e1e4; margin-bottom:20px; font-size:14px;">
+        <h3 style="margin-bottom:10px;">Price breakdown</h3>
+        <p style="margin-bottom:6px;">Consultation fee: <strong><%= Html.esc(request.getAttribute("consultationFee")) %></strong></p>
+        <p style="margin-bottom:6px;">Loyalty discount: <strong>- <%= Html.esc(request.getAttribute("loyaltyDiscount")) %></strong></p>
+        <p style="margin-bottom:6px;">Insurance covered (<%= Html.esc(request.getAttribute("insurancePlan")) %>): <strong>- <%= Html.esc(request.getAttribute("insuranceCovered")) %></strong></p>
+        <p style="margin-bottom:6px;">Booking fee: <strong><%= Html.esc(request.getAttribute("bookingFee")) %></strong></p>
+        <hr style="margin:10px 0; border:none; border-top:1px solid #d7e1e4;">
+        <p style="margin-bottom:0;">Total to pay: <strong><%= Html.esc(request.getAttribute("quoteTotal")) %></strong></p>
     </div>
-    <hr style="margin: 12px 0 20px 0; border: none; border-top: 1px solid #e9ecef;">
 
-    <h2>Book an Appointment</h2>
+    <!-- Confirm: BookServlet (POST /book) calls the Appointment Service -->
+    <form method="post" action="<%= request.getContextPath() %>/book">
+        <input type="hidden" name="doctor_id" value="<%= Html.esc(doctorId) %>">
+        <input type="hidden" name="slot_id" value="<%= Html.esc(slotId) %>">
 
-    <%
-        // Display price breakdown box when quote data is provided in the request
-        if (request.getAttribute("quoteTotal") != null) {
-    %>
-    <!-- Price breakdown summary before confirming the booking -->
-    <div style="background-color:#f8f9fa; padding:14px 16px; border-radius:8px; border:1px solid #e9ecef; margin-bottom:20px; font-size:14px;">
-        <h3 style="margin-bottom:10px; color:#2c3e50;">Price Breakdown</h3>
-        <p style="margin-bottom:6px;">Consultation Fee: <strong>${consultationFee}</strong></p>
-        <p style="margin-bottom:6px;">Loyalty Discount: <strong>${loyaltyDiscount}</strong></p>
-        <p style="margin-bottom:6px;">Insurance Covered: <strong>${insuranceCovered}</strong></p>
-        <p style="margin-bottom:6px;">Booking Fee: <strong>${bookingFee}</strong></p>
-        <hr style="margin:10px 0; border:none; border-top:1px solid #dee2e6;">
-        <p style="margin-bottom:0; color:#0d6efd;">Total to Pay: <strong>${quoteTotal}</strong></p>
-    </div>
-    <%
-        }
-    %>
+        <label for="reason">Reason for visit</label>
+        <input type="text" id="reason" name="reason" maxlength="255" placeholder="Enter reason for visit" required>
 
-    <!-- Booking form submitting to BookServlet (/book) -->
-    <form method="post" action="${pageContext.request.contextPath}/book">
-        <!-- Target doctor ID -->
-        <label for="doctor_id">Doctor ID</label>
-        <input type="number" id="doctor_id" name="doctor_id" value="${doctorId}" placeholder="Enter Doctor ID" required>
-
-        <!-- Target available slot ID -->
-        <label for="slot_id">Slot ID</label>
-        <input type="number" id="slot_id" name="slot_id" value="${slotId}" placeholder="Enter Slot ID" required>
-
-        <!-- Reason for scheduling the visit -->
-        <label for="reason">Reason for Visit</label>
-        <input type="text" id="reason" name="reason" value="${reason}" placeholder="Enter reason for visit" required>
-
-        <!-- Submit button to finalize booking -->
-        <button type="submit">Confirm Booking</button>
+        <button type="submit">Confirm booking</button>
     </form>
+    <p style="margin-top: 14px; text-align: center;">
+        <a href="<%= request.getContextPath() %>/slots?doctor_id=<%= Html.esc(doctorId) %>">Choose another time</a>
+    </p>
 </div>
-</body>
-</html>
+
+<%@ include file="/WEB-INF/jspf/footer.jspf" %>

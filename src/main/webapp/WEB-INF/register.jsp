@@ -1,4 +1,5 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="com.example.medibook.Html" %>
 <%
     // Read error message passed by RegisterServlet when registration fails
     String errorMessage = (String) request.getAttribute("errorMessage");
@@ -8,40 +9,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediBook - Patient Registration</title>
+    <title>Register | <%= Html.esc(Html.clinicName()) %></title>
     <!-- Link shared stylesheet for consistent UI styling -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/style.css">
 </head>
 <body>
 <!-- Centered card container for patient registration form -->
 <div class="card">
-    <h2>Register New Patient</h2>
+    <h2><%= Html.esc(Html.clinicName()) %> - Register</h2>
 
     <%
         // Display alert box when registration fails with an error message
         if (errorMessage != null && !errorMessage.isBlank()) {
     %>
-    <div class="error-msg"><%= errorMessage %></div>
+    <div class="error-msg"><%= Html.esc(errorMessage) %></div>
     <%
         }
     %>
 
     <!-- Submit registration data via POST to RegisterServlet -->
-    <form method="post" action="${pageContext.request.contextPath}/register">
+    <form method="post" action="<%= request.getContextPath() %>/register">
         <!-- Patient full name -->
         <label for="full_name">Full Name</label>
         <input type="text" id="full_name" name="full_name"
-               value="${param.full_name}" placeholder="Enter full name" required>
+               value="<%= Html.esc(request.getParameter("full_name")) %>" placeholder="Enter full name" required>
 
         <!-- Patient email address -->
         <label for="email">Email</label>
         <input type="email" id="email" name="email"
-               value="${param.email}" placeholder="name@example.com" required>
+               value="<%= Html.esc(request.getParameter("email")) %>" placeholder="name@example.com" required>
 
         <!-- Patient phone number -->
         <label for="phone">Phone</label>
         <input type="text" id="phone" name="phone"
-               value="${param.phone}" placeholder="Enter phone number" required>
+               value="<%= Html.esc(request.getParameter("phone")) %>" placeholder="Enter phone number" required>
 
         <!-- Account password -->
         <label for="password">Password</label>
@@ -64,7 +65,7 @@
     <!-- Link back to login page -->
     <p style="margin-top: 16px; text-align: center; font-size: 14px;">
         Already have an account?
-        <a href="${pageContext.request.contextPath}/login">Login here</a>
+        <a href="<%= request.getContextPath() %>/login">Login here</a>
     </p>
 </div>
 </body>

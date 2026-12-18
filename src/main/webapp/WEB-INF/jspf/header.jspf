@@ -14,6 +14,7 @@
       <nav class="nav">
         <a href="<%= request.getContextPath() %>/doctors">Doctors</a>
         <a href="<%= request.getContextPath() %>/my-appointments">My appointments</a>
+        <a href="<%= request.getContextPath() %>/doctor">Doctor dashboard</a>
         <a href="<%= request.getContextPath() %>/logout">Log out</a>
       </nav>
     </div>

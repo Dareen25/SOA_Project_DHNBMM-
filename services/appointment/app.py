@@ -10,7 +10,8 @@ Endpoints in this file
     GET  /api/appointments?patient_id=3            (patient's list, newest first)
     GET  /api/appointments?doctor_id=1&date=...    (F1 doctor dashboard)
     PUT  /api/appointments/{id}/reschedule         (F2)
-    cancel and complete live in the "MEMBER 3" block near the bottom.
+    PUT  /api/appointments/{id}/cancel             (section 6.2)
+    PUT  /api/appointments/{id}/complete           (section 6.3)
 """
 
 from datetime import datetime
@@ -269,7 +270,7 @@ def list_for_doctor_day():
     return jsonify(result), 200
 
 
-# ===== MEMBER 3 (patient list) ===============================================
+# ---------- Patient's list (newest first) ----------
 def list_for_patient():
     """GET /api/appointments?patient_id=3 : newest first.
     Adds doctor_name, slot_date and start_time because the Patient service
@@ -293,7 +294,6 @@ def list_for_patient():
         item["start_time"] = slot["start_time"] if slot else None
         result.append(item)
     return jsonify(result), 200
-# ===== end MEMBER 3 ==========================================================
 
 
 # ---------- Reschedule (F2, optional bonus) ----------
@@ -369,15 +369,7 @@ def reschedule(appointment_id):
     return jsonify(result), 200
 
 
-# ===== MEMBER 3 : cancel and complete (section 6.2 and 6.3) ==================
-# Add these two routes here:
-#   PUT /api/appointments/<int:appointment_id>/cancel
-#   PUT /api/appointments/<int:appointment_id>/complete
-# Everything they need is already imported/defined above:
-#   find_appointment, execute, release_slot / try_release_slot,
-#   call_service, send_notification, ApiError, appointment_json.
-# ==============================================================================
-
+# ---------- Cancel and Complete (sections 6.2 and 6.3) ----------
 
 #- warning: مشكلة حصلت، لكن ممكن العملية تكمل.
 #- error: مشكلة مهمة محتاجة متابعة.
@@ -476,8 +468,7 @@ def cancel_appointment(appointment_id):
 
     return jsonify(result), 200
 
-# complete app >> update visits 
-# >> update visits  failure dont stop the function
+# complete: status -> COMPLETED, then +1 visit in Patient (undo if that fails)
 @app.put("/api/appointments/<int:appointment_id>/complete")
 def complete_appointment(appointment_id):
 
@@ -510,9 +501,9 @@ def complete_appointment(appointment_id):
         raise ApiError(409, "INVALID_STATUS",
                        "Appointment status could not be updated to completed")
 
-    # 3. Update patient's completed visits
-    visits_error = None
-
+    # 3. Update patient's completed visits (this is what earns the loyalty discount).
+    # If the Patient service cannot do it, undo step 2: otherwise the visit would be
+    # lost forever (a COMPLETED appointment cannot be completed again).
     try:
         response = call_service(
             "PUT",
@@ -523,30 +514,29 @@ def complete_appointment(appointment_id):
         if response.status_code != 200:
             raise ApiError(
                 503, "SERVICE_UNAVAILABLE",
-                "Patient Service could not update completed visits"
+                "Patient service could not update completed visits"
             )
 
     except ApiError as exc:
-        visits_error = exc.message 
-
-    # 4. Send notification
-    notification = send_notification(
-        appointment_id, "COMPLETED", app.logger
-    )
-
-    # 5. Raise error if Patient Service failed # delayed the error so notification is done first
-    if visits_error:
+        try:
+            execute(
+                "UPDATE appointments SET status = %s "
+                "WHERE appointment_id = %s AND status = %s",
+                ("CONFIRMED", appointment_id, "COMPLETED")
+            )
+        except mysql.connector.Error as db_exc:
+            app.logger.error("Complete: could not restore appointment %s (%s)",
+                             appointment_id, db_exc)
         raise ApiError(
             503, "SERVICE_UNAVAILABLE",
-            "Appointment was completed successfully, "
-            "but patient's completed visits were not updated: "
-            + visits_error
+            "Appointment was not completed: " + exc.message
         )
 
-    # 6. Return updated appointment
-    updated_appointment = find_appointment(appointment_id)
-    result = appointment_json(updated_appointment)
+    # 4. Send notification (a failure here never fails the operation)
+    send_notification(appointment_id, "COMPLETED", app.logger)
 
+    # 5. Return updated appointment
+    result = appointment_json(find_appointment(appointment_id))
     return jsonify(result), 200
 
 

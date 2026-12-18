@@ -1,134 +1,94 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ page import="java.util.List, java.util.Map" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="java.util.List, java.util.Map, com.example.medibook.Html" %>
 <%
-    // Retrieve current doctor filter value and normalize null to empty string
+    String pageTitle = "Doctor dashboard";
+
+    // Current filter values (set by DoctorDashboardServlet)
     String doctorId = (String) request.getAttribute("doctorId");
     if (doctorId == null) {
         doctorId = "";
     }
-
-    // Retrieve selected appointment date and normalize null to empty string
     String selectedDate = (String) request.getAttribute("selectedDate");
     if (selectedDate == null) {
         selectedDate = "";
     }
-
-    // Retrieve appointment rows list without nested generics inside JSP scriptlet
+    List doctors = (List) request.getAttribute("doctors");
     List appointments = (List) request.getAttribute("appointments");
 %>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Doctor Dashboard - MediBook</title>
-    <!-- Link shared stylesheet for consistent UI styling -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
-</head>
-<body>
-<!-- Main container for doctor schedule and visit completion actions -->
+<%@ include file="/WEB-INF/jspf/header.jspf" %>
+
 <div class="container">
-    <!-- Page heading for doctor daily schedule -->
-    <h1>Doctor Dashboard</h1>
+    <h1>Doctor dashboard</h1>
 
-    <!-- GET filter form to load appointments for a specific doctor and date -->
+    <!-- Pick a doctor and a date to see that day's appointments -->
     <form method="get" action="<%= request.getContextPath() %>/doctor">
-        <!-- Input field for target doctor ID -->
-        <label for="doctor_id">Doctor ID</label>
-        <input type="text" id="doctor_id" name="doctor_id" value="<%= doctorId %>" placeholder="Enter Doctor ID" required>
+        <label for="doctor_id">Doctor</label>
+        <select id="doctor_id" name="doctor_id" required>
+            <option value="">Choose a doctor</option>
+            <%
+                if (doctors != null) {
+                    for (Object dObj : doctors) {
+                        Map d = (Map) dObj;
+                        String id = String.valueOf(d.get("doctor_id"));
+            %>
+            <option value="<%= Html.esc(id) %>"<%= id.equals(doctorId) ? " selected" : "" %>><%= Html.esc(d.get("name")) %> (<%= Html.esc(d.get("specialty")) %>)</option>
+            <%
+                    }
+                }
+            %>
+        </select>
 
-        <!-- Date picker for filtering appointments on a specific day -->
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" value="<%= selectedDate %>" required>
+        <input type="date" id="date" name="date" value="<%= Html.esc(selectedDate) %>" required>
 
-        <!-- Submit button to fetch matching appointments -->
-        <button type="submit">Load Appointments</button>
+        <button type="submit">Load appointments</button>
     </form>
 
-    <hr style="margin: 24px 0; border: none; border-top: 1px solid #e9ecef;">
+    <hr style="margin: 24px 0; border: none; border-top: 1px solid #d7e1e4;">
 
-    <%
-        // Prompt user to select a doctor ID when initial page opens without a doctor filter
-        if (doctorId.isEmpty()) {
-    %>
-    <p style="text-align: center;">Enter a Doctor ID and date above to view daily appointments.</p>
-    <%
-        // Display empty state when a doctor ID was queried but no appointments exist
-    } else if (appointments == null || appointments.isEmpty()) {
-    %>
+    <% if (doctorId.isEmpty()) { %>
+    <p style="text-align: center;">Choose a doctor and a date above to see the daily appointments.</p>
+    <% } else if (appointments == null || appointments.isEmpty()) { %>
     <p style="text-align: center;">No appointments found for this doctor on the selected date.</p>
-    <%
-        // Render table of appointments for the chosen doctor and date
-    } else {
-    %>
-    <!-- Table displaying daily appointments and completion action -->
+    <% } else { %>
     <table>
         <thead>
         <tr>
-            <th>Appointment ID</th>
-            <th>Patient Name</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Reason</th>
-            <th>Status</th>
-            <th>Action</th>
+            <th>ID</th><th>Patient</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Action</th>
         </tr>
         </thead>
         <tbody>
         <%
-            // Loop through each appointment map and safely read string fields
             for (Object obj : appointments) {
                 Map appt = (Map) obj;
-                String apptId = appt.get("appointment_id") != null ? appt.get("appointment_id").toString() : "";
-                String patientName = appt.get("patient_name") != null ? appt.get("patient_name").toString() : "";
-                String slotDate = appt.get("slot_date") != null ? appt.get("slot_date").toString() : "";
-                String startTime = appt.get("start_time") != null ? appt.get("start_time").toString() : "";
-                String reason = appt.get("reason") != null ? appt.get("reason").toString() : "";
-                String status = appt.get("status") != null ? appt.get("status").toString() : "";
+                String apptId = String.valueOf(appt.get("appointment_id"));
+                String status = String.valueOf(appt.get("status"));
         %>
         <tr>
-            <!-- Appointment identifier -->
-            <td><%= apptId %></td>
-            <!-- Patient full name -->
-            <td><%= patientName %></td>
-            <!-- Scheduled appointment date -->
-            <td><%= slotDate %></td>
-            <!-- Scheduled start time -->
-            <td><%= startTime %></td>
-            <!-- Visit reason or notes -->
-            <td><%= reason %></td>
-            <!-- Current status such as CONFIRMED or COMPLETED -->
-            <td><%= status %></td>
-            <!-- Action column: show "Mark completed" button only for CONFIRMED visits -->
+            <td><%= Html.esc(apptId) %></td>
+            <td><%= Html.esc(appt.get("patient_name")) %></td>
+            <td><%= Html.esc(appt.get("slot_date")) %></td>
+            <td><%= Html.esc(appt.get("start_time")) %></td>
+            <td><%= Html.esc(appt.get("reason")) %></td>
+            <td><%= Html.esc(status) %></td>
             <td>
-                <%
-                    if ("CONFIRMED".equalsIgnoreCase(status)) {
-                %>
-                <!-- POST form sending appointment ID and current filters to /doctor -->
+                <% if ("CONFIRMED".equalsIgnoreCase(status)) { %>
+                <!-- "Mark completed" calls PUT /api/appointments/{id}/complete -->
                 <form method="post" action="<%= request.getContextPath() %>/doctor" style="display:inline;">
-                    <input type="hidden" name="appointment_id" value="<%= apptId %>">
-                    <input type="hidden" name="doctor_id" value="<%= doctorId %>">
-                    <input type="hidden" name="date" value="<%= selectedDate %>">
+                    <input type="hidden" name="appointment_id" value="<%= Html.esc(apptId) %>">
+                    <input type="hidden" name="doctor_id" value="<%= Html.esc(doctorId) %>">
+                    <input type="hidden" name="date" value="<%= Html.esc(selectedDate) %>">
                     <button type="submit" class="btn-sm">Mark completed</button>
                 </form>
-                <%
-                } else {
-                %>
-                <!-- Placeholder when appointment is already completed or cancelled -->
+                <% } else { %>
                 <span>-</span>
-                <%
-                    }
-                %>
+                <% } %>
             </td>
         </tr>
-        <%
-            }
-        %>
+        <% } %>
         </tbody>
     </table>
-    <%
-        }
-    %>
+    <% } %>
 </div>
-</body>
-</html>
+
+<%@ include file="/WEB-INF/jspf/footer.jspf" %>

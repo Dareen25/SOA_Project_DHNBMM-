@@ -11,10 +11,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
-// Explanation: this filter protects every private JSP/Servlet route,
-// while login and register remain public.
-@WebFilter({"/book", "/my-appointments", "/confirmation", "/doctor",
-        "/doctors", "/slots", "/quote", "/cancel"})
+// Security filter: every page except login and register needs a logged-in patient
+@WebFilter({"/doctors", "/slots", "/quote", "/book", "/cancel", "/reschedule",
+        "/my-appointments", "/doctor"})
 public class AuthFilter implements Filter {
 
     @Override

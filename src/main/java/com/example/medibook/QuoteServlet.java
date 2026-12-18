@@ -10,89 +10,122 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
-// Requests a price breakdown quote from the Billing service before booking
+// Step before booking: shows the booking summary and the price breakdown (Billing "quote").
+// slots.jsp links here: /quote?doctor_id=1&slot_id=2. Nothing is saved by a quote.
 @WebServlet("/quote")
 public class QuoteServlet extends HttpServlet {
 
-    // Handles POST requests with doctor/slot/patient details to calculate price quote
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        showQuote(req, resp);
+    }
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
+        showQuote(req, resp);
+    }
+
+    private void showQuote(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
 
-        String doctorId = trimOrEmpty(req.getParameter("doctor_id"));
-        // Explanation: Billing.quote needs the authenticated patient and doctor only;
-        // adding slot_id would make a valid quote request violate the API contract.
+        // The logged-in patient comes from the session (AuthFilter guarantees it exists)
         HttpSession session = req.getSession(false);
-        Integer patientId = (session != null)
-                ? (Integer) session.getAttribute("patient_id")
-                : null;
+        Integer patientId = (session != null) ? (Integer) session.getAttribute("patient_id") : null;
 
-        if (doctorId.isEmpty() || patientId == null) {
-            req.setAttribute("errorMessage", "Doctor and authenticated patient are required to calculate a quote.");
-            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+        Integer doctorId = positiveInt(req.getParameter("doctor_id"));
+        Integer slotId = positiveInt(req.getParameter("slot_id"));
+        if (patientId == null || doctorId == null || slotId == null) {
+            showError(req, resp, "Please choose a doctor and a free slot first.");
             return;
         }
 
-        // Build JSON payload for Billing service quote endpoint
+        String doctorBase = ApiClient.getProperty("service.doctor.url");
+
+        // 1. The slot (date and time) and the doctor (name and room) for the summary
+        ApiClient.ApiResponse slotResp = ApiClient.get(doctorBase + "/api/slots/" + slotId);
+        if (slotResp.statusCode != 200) {
+            showError(req, resp, ApiClient.errorMessage(slotResp.body));
+            return;
+        }
+        ApiClient.ApiResponse doctorResp = ApiClient.get(doctorBase + "/api/doctors/" + doctorId);
+        if (doctorResp.statusCode != 200) {
+            showError(req, resp, ApiClient.errorMessage(doctorResp.body));
+            return;
+        }
+
+        JsonObject slot;
+        JsonObject doctor;
+        try {
+            slot = JsonParser.parseString(slotResp.body).getAsJsonObject();
+            doctor = JsonParser.parseString(doctorResp.body).getAsJsonObject();
+        } catch (RuntimeException e) {
+            showError(req, resp, ApiClient.UNAVAILABLE_MESSAGE);
+            return;
+        }
+        if (slot.get("doctor_id").getAsInt() != doctorId) {
+            showError(req, resp, "This slot does not belong to the chosen doctor.");
+            return;
+        }
+        if (!"AVAILABLE".equals(slot.get("status").getAsString())) {
+            showError(req, resp, "Slot " + slotId + " is already booked. Please choose another time.");
+            return;
+        }
+
+        // 2. The price: Billing wants numbers (not text) for patient_id and doctor_id
         JsonObject payload = new JsonObject();
         payload.addProperty("patient_id", patientId);
-        try {
-            payload.addProperty("doctor_id", Integer.parseInt(doctorId));
-        } catch (NumberFormatException e) {
-            req.setAttribute("errorMessage", "Doctor ID must be a positive integer.");
-            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+        payload.addProperty("doctor_id", doctorId);
+        String billingBase = ApiClient.getProperty("service.billing.url");
+        ApiClient.ApiResponse quoteResp = ApiClient.postJson(billingBase + "/api/billing/quote", payload.toString());
+        if (quoteResp.statusCode != 200) {
+            showError(req, resp, ApiClient.errorMessage(quoteResp.body));
             return;
         }
 
-        // Send POST request using existing ApiClient.postJson
-        String billingBaseUrl = ApiClient.getProperty("service.billing.url");
-        ApiClient.ApiResponse apiResp = ApiClient.postJson(billingBaseUrl + "/api/billing/quote", payload.toString());
+        try {
+            JsonObject quote = JsonParser.parseString(quoteResp.body).getAsJsonObject();
+            req.setAttribute("doctorId", doctorId);
+            req.setAttribute("slotId", slotId);
+            req.setAttribute("doctorName", text(doctor, "name"));
+            req.setAttribute("doctorSpecialty", text(doctor, "specialty"));
+            req.setAttribute("doctorRoom", text(doctor, "room"));
+            req.setAttribute("slotDate", text(slot, "slot_date"));
+            req.setAttribute("startTime", text(slot, "start_time"));
+            req.setAttribute("insurancePlan", quote.get("insurance_plan").isJsonNull()
+                    ? "none" : quote.get("insurance_plan").getAsString());
+            req.setAttribute("consultationFee", Html.money(quote.get("consultation_fee").getAsDouble()));
+            req.setAttribute("loyaltyDiscount", Html.money(quote.get("loyalty_discount").getAsDouble()));
+            req.setAttribute("insuranceCovered", Html.money(quote.get("insurance_covered").getAsDouble()));
+            req.setAttribute("bookingFee", Html.money(quote.get("booking_fee").getAsDouble()));
+            req.setAttribute("quoteTotal", Html.money(quote.get("total").getAsDouble()));
+        } catch (RuntimeException e) {
+            showError(req, resp, "The billing service sent an unexpected reply, please try again");
+            return;
+        }
 
-        if (apiResp.statusCode == 200) {
-            try {
-                JsonObject root = JsonParser.parseString(apiResp.body).getAsJsonObject();
-                // Explanation: Billing.quote returns the assignment field names; mapping
-                // them directly prevents the page from showing empty or wrong totals.
-                req.setAttribute("consultationFee", formatMoney(root, "consultation_fee"));
-                req.setAttribute("loyaltyDiscount", formatMoney(root, "loyalty_discount"));
-                req.setAttribute("insuranceCovered", formatMoney(root, "insurance_covered"));
-                req.setAttribute("bookingFee", formatMoney(root, "booking_fee"));
-                req.setAttribute("quoteTotal", formatMoney(root, "total"));
-                req.setAttribute("doctorId", doctorId);
-            } catch (Exception ignored) {
-                req.setAttribute("errorMessage",
-                        "The billing service sent an unexpected reply, please try again");
-                req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
-                return;
-            }
+        req.getRequestDispatcher("/WEB-INF/book.jsp").forward(req, resp);
+    }
 
-            req.getRequestDispatcher("/WEB-INF/book.jsp").forward(req, resp);
-        } else {
-            // Forward standardized error message to error.jsp on failure or 503
-            String message = "This service is temporarily unavailable, please try again";
-            try {
-                JsonObject errObj = JsonParser.parseString(apiResp.body).getAsJsonObject();
-                if (errObj.has("error") && errObj.getAsJsonObject("error").has("message")) {
-                    message = errObj.getAsJsonObject("error").get("message").getAsString();
-                }
-            } catch (Exception ignored) {
-            }
-            req.setAttribute("errorMessage", message);
-            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+    // "12" -> 12; anything else (empty, text, zero, negative) -> null
+    private Integer positiveInt(String value) {
+        try {
+            int n = Integer.parseInt(value == null ? "" : value.trim());
+            return n > 0 ? n : null;
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
-    // Trims null values safely to an empty string
-    private String trimOrEmpty(String value) {
-        return value == null ? "" : value.trim();
+    private String text(JsonObject obj, String key) {
+        return (obj.has(key) && !obj.get(key).isJsonNull()) ? obj.get(key).getAsString() : "";
     }
 
-    private String formatMoney(JsonObject root, String field) {
-        if (!root.has(field) || root.get(field).isJsonNull()) {
-            return "0.00 EGP";
-        }
-        double value = root.get(field).getAsDouble();
-        return String.format(java.util.Locale.US, "%.2f EGP", value);
+    private void showError(HttpServletRequest req, HttpServletResponse resp, String message)
+            throws ServletException, IOException {
+        req.setAttribute("errorMessage", message);
+        req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
     }
 }

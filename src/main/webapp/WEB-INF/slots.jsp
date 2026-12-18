@@ -8,9 +8,8 @@
         return;
     }
 
-    // Read grouped free slots and booking route attributes without nested generics
+    // Read grouped free slots (each time links to /quote: price breakdown, then confirm)
     Map slotsByDate = (Map) request.getAttribute("slotsByDate");
-    String bookPath = "/book";
     String pageTitle = "Free slots with " + doctorName;
 %>
 <%@ include file="/WEB-INF/jspf/header.jspf" %>
@@ -51,7 +50,7 @@
                         String startTimeVal = s.get("start_time") != null ? s.get("start_time").toString() : "";
             %>
             <!-- Individual slot link leading to booking form -->
-            <li><a class="time btn btn-sm" href="<%= request.getContextPath() %><%= bookPath %>?doctor_id=<%= request.getAttribute("doctorId") %>&amp;slot_id=<%= Html.esc(slotIdVal) %>"><%= Html.esc(startTimeVal) %></a></li>
+            <li><a class="time btn btn-sm" href="<%= request.getContextPath() %>/quote?doctor_id=<%= request.getAttribute("doctorId") %>&amp;slot_id=<%= Html.esc(slotIdVal) %>"><%= Html.esc(startTimeVal) %></a></li>
             <%
                     }
                 }
