@@ -465,7 +465,7 @@ def cancel_appointment(appointment_id):
     # 6. Raise error if Billing failed
     if billing_error:
         raise ApiError(
-            503, "PARTIAL_FAILURE",
+            503, "SERVICE_UNAVAILABLE",
             "Appointment was cancelled successfully and slot was released, "
             "but invoice cancellation failed: " + billing_error
         )
@@ -537,7 +537,7 @@ def complete_appointment(appointment_id):
     # 5. Raise error if Patient Service failed # delayed the error so notification is done first
     if visits_error:
         raise ApiError(
-            503, "PARTIAL_FAILURE",
+            503, "SERVICE_UNAVAILABLE",
             "Appointment was completed successfully, "
             "but patient's completed visits were not updated: "
             + visits_error

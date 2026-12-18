@@ -11,8 +11,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
-// Security filter that protects private routes from unauthenticated users
-@WebFilter({"/book", "/my-appointments", "/confirmation", "/doctor"})
+// Explanation: this filter protects every private JSP/Servlet route,
+// while login and register remain public.
+@WebFilter({"/book", "/my-appointments", "/confirmation", "/doctor",
+        "/doctors", "/slots", "/quote", "/cancel"})
 public class AuthFilter implements Filter {
 
     @Override

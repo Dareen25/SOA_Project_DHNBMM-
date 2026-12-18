@@ -5,6 +5,7 @@ from mysql.connector import IntegrityError
 import mysql.connector
 import requests
 import re # for match patern
+from werkzeug.exceptions import HTTPException
 
 from config import (
     SERVICE_NAME, HOST, PORT,
@@ -12,6 +13,22 @@ from config import (
 )
 
 app = Flask(__name__)
+
+
+# Explanation: Flask 404/405 responses are HTML by default unless handled explicitly.
+# This handler keeps every Patient Service error in the assignment's JSON format.
+@app.errorhandler(HTTPException)
+def handle_http_error(exc):
+    code = "NOT_FOUND" if exc.code == 404 else "VALIDATION_ERROR"
+    message = "Resource not found" if exc.code == 404 else exc.description
+    return error_response(code, message, exc.code)
+
+
+# Explanation: database failures must return the same JSON 503 format instead
+# of allowing Flask or mysql-connector to leak an HTML/exception response.
+@app.errorhandler(mysql.connector.Error)
+def handle_database_error(exc):
+    return error_response("SERVICE_UNAVAILABLE", "Database is unavailable", 503)
 
 
 # ==================================================
@@ -344,7 +361,7 @@ def get_patient(patient_id):
                 "Database is unavailable",
                 503
             )
-        
+
 
 
 # ==================================================
@@ -412,6 +429,11 @@ def update_visits(patient_id):
 
 @app.route("/api/patients/<int:patient_id>/appointments", methods=["GET"])
 def list_patient_appointments(patient_id):
+    # Explanation: the patient history must first prove that the patient exists,
+    # then combine that profile with the appointments returned by Appointment.
+    profile = get_patient_profile_by_id(patient_id)
+    if not profile:
+        return error_response("NOT_FOUND", "Patient not found", 404)
 
     try:
         response = requests.get(
@@ -420,14 +442,25 @@ def list_patient_appointments(patient_id):
             timeout=3
         )
 
+        if response.status_code == 404:
+            return error_response("NOT_FOUND", "Patient not found", 404)
         if response.status_code != 200:
             return error_response(
-                "APPOINTMENT_SERVICE_ERROR",
+                "SERVICE_UNAVAILABLE",
                 "Appointment Service could not retrieve appointments",
-                response.status_code
+                503
             )
 
-        return jsonify(response.json()), 200
+        appointments = response.json()
+        if not isinstance(appointments, list):
+            return error_response(
+                "SERVICE_UNAVAILABLE",
+                "Appointment Service returned invalid JSON",
+                503
+            )
+
+        profile["appointments"] = appointments
+        return jsonify(profile), 200
 
     except requests.RequestException:
         return error_response(
@@ -457,4 +490,4 @@ def health():
 
 ####### RUN the Service
 if __name__ == "__main__":
-    app.run(host=HOST, port=PORT, debug=True)
+    app.run(host=HOST, port=PORT, debug=False)

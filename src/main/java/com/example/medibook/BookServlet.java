@@ -32,6 +32,44 @@ public class BookServlet extends HttpServlet {
             req.setAttribute("slotId", slotId);
         }
 
+        // Explanation: the booking page must show the server-calculated price
+        // before confirmation, using the logged-in patient rather than user input.
+        HttpSession session = req.getSession(false);
+        Integer patientId = (session != null)
+                ? (Integer) session.getAttribute("patient_id")
+                : null;
+        if (patientId != null && doctorId != null && !doctorId.isBlank()) {
+            try {
+                JsonObject payload = new JsonObject();
+                payload.addProperty("patient_id", patientId);
+                payload.addProperty("doctor_id", Integer.parseInt(doctorId.trim()));
+                String billingUrl = ApiClient.getProperty("service.billing.url");
+                ApiClient.ApiResponse quote = ApiClient.postJson(
+                        billingUrl + "/api/billing/quote", payload.toString());
+                if (quote.statusCode == 200) {
+                    JsonObject root = JsonParser.parseString(quote.body).getAsJsonObject();
+                    req.setAttribute("consultationFee", formatMoney(root, "consultation_fee"));
+                    req.setAttribute("loyaltyDiscount", formatMoney(root, "loyalty_discount"));
+                    req.setAttribute("insuranceCovered", formatMoney(root, "insurance_covered"));
+                    req.setAttribute("bookingFee", formatMoney(root, "booking_fee"));
+                    req.setAttribute("quoteTotal", formatMoney(root, "total"));
+                } else {
+                    req.setAttribute("errorMessage", extractErrorMessage(quote.body));
+                    req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+                    return;
+                }
+            } catch (NumberFormatException e) {
+                req.setAttribute("errorMessage", "Doctor ID must be a positive integer.");
+                req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+                return;
+            } catch (Exception e) {
+                req.setAttribute("errorMessage",
+                        "The billing service sent an unexpected reply, please try again");
+                req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+                return;
+            }
+        }
+
         req.getRequestDispatcher("/WEB-INF/book.jsp").forward(req, resp);
     }
 
@@ -48,16 +86,37 @@ public class BookServlet extends HttpServlet {
         String slotIdStr = req.getParameter("slot_id");
         String reason = req.getParameter("reason");
 
+        // Explanation: reject malformed IDs before Gson/Appointment receives them,
+        // and require a real reason instead of accepting an empty booking.
+        if (patientId == null) {
+            resp.sendRedirect(req.getContextPath() + "/login");
+            return;
+        }
+        if (reason == null || reason.trim().isEmpty()) {
+            req.setAttribute("errorMessage", "Reason for visit is required.");
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
+        }
+        int doctorId;
+        int slotId;
+        try {
+            doctorId = Integer.parseInt(trimOrEmpty(doctorIdStr));
+            slotId = Integer.parseInt(trimOrEmpty(slotIdStr));
+            if (doctorId <= 0 || slotId <= 0) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException e) {
+            req.setAttribute("errorMessage", "Doctor and slot IDs must be positive integers.");
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
+        }
+
         // Build JSON payload with patient_id, doctor_id, slot_id, and reason
         Map<String, Object> bodyMap = new HashMap<>();
         bodyMap.put("patient_id", patientId);
-        if (doctorIdStr != null && !doctorIdStr.isBlank()) {
-            bodyMap.put("doctor_id", Integer.parseInt(doctorIdStr.trim()));
-        }
-        if (slotIdStr != null && !slotIdStr.isBlank()) {
-            bodyMap.put("slot_id", Integer.parseInt(slotIdStr.trim()));
-        }
-        bodyMap.put("reason", (reason != null) ? reason.trim() : "");
+        bodyMap.put("doctor_id", doctorId);
+        bodyMap.put("slot_id", slotId);
+        bodyMap.put("reason", reason.trim());
 
         // Send POST request to Appointment Service
         String baseUrl = ApiClient.getProperty("service.appointment.url");
@@ -130,5 +189,17 @@ public class BookServlet extends HttpServlet {
             }
         } catch (Exception ignored) { }
         return "This service is temporarily unavailable, please try again";
+    }
+
+    private String trimOrEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private String formatMoney(JsonObject root, String field) {
+        if (!root.has(field) || root.get(field).isJsonNull()) {
+            return "0.00 EGP";
+        }
+        double value = root.get(field).getAsDouble();
+        return String.format(java.util.Locale.US, "%.2f EGP", value);
     }
 }

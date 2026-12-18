@@ -1123,7 +1123,7 @@
           }
         },
         {
-          "name": "Patient appointments (route not implemented yet)",
+          "name": "Patient appointments",
           "item": [
             {
               "name": "Get patient with appointments",
@@ -5872,6 +5872,14 @@
     {
       "key": "appointmentId",
       "value": "1"
+    },
+    {
+      "key": "appointmentId2",
+      "value": ""
+    },
+    {
+      "key": "slotDate",
+      "value": ""
     }
   ]
 }

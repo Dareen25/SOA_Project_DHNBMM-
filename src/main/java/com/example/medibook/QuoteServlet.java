@@ -7,6 +7,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
 // Requests a price breakdown quote from the Billing service before booking
@@ -20,21 +21,28 @@ public class QuoteServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
 
         String doctorId = trimOrEmpty(req.getParameter("doctor_id"));
-        String slotId = trimOrEmpty(req.getParameter("slot_id"));
-        String patientId = trimOrEmpty(req.getParameter("patient_id"));
+        // Explanation: Billing.quote needs the authenticated patient and doctor only;
+        // adding slot_id would make a valid quote request violate the API contract.
+        HttpSession session = req.getSession(false);
+        Integer patientId = (session != null)
+                ? (Integer) session.getAttribute("patient_id")
+                : null;
 
-        if (doctorId.isEmpty() || slotId.isEmpty()) {
-            req.setAttribute("errorMessage", "Doctor and slot are required to calculate a quote.");
+        if (doctorId.isEmpty() || patientId == null) {
+            req.setAttribute("errorMessage", "Doctor and authenticated patient are required to calculate a quote.");
             req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
             return;
         }
 
         // Build JSON payload for Billing service quote endpoint
         JsonObject payload = new JsonObject();
-        payload.addProperty("doctor_id", doctorId);
-        payload.addProperty("slot_id", slotId);
-        if (!patientId.isEmpty()) {
-            payload.addProperty("patient_id", patientId);
+        payload.addProperty("patient_id", patientId);
+        try {
+            payload.addProperty("doctor_id", Integer.parseInt(doctorId));
+        } catch (NumberFormatException e) {
+            req.setAttribute("errorMessage", "Doctor ID must be a positive integer.");
+            req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+            return;
         }
 
         // Send POST request using existing ApiClient.postJson
@@ -44,16 +52,19 @@ public class QuoteServlet extends HttpServlet {
         if (apiResp.statusCode == 200) {
             try {
                 JsonObject root = JsonParser.parseString(apiResp.body).getAsJsonObject();
-                if (root.has("base_fee") && !root.get("base_fee").isJsonNull()) {
-                    req.setAttribute("baseFee", root.get("base_fee").getAsString());
-                }
-                if (root.has("discount_amount") && !root.get("discount_amount").isJsonNull()) {
-                    req.setAttribute("discountAmount", root.get("discount_amount").getAsString());
-                }
-                if (root.has("total_amount") && !root.get("total_amount").isJsonNull()) {
-                    req.setAttribute("totalAmount", root.get("total_amount").getAsString());
-                }
+                // Explanation: Billing.quote returns the assignment field names; mapping
+                // them directly prevents the page from showing empty or wrong totals.
+                req.setAttribute("consultationFee", formatMoney(root, "consultation_fee"));
+                req.setAttribute("loyaltyDiscount", formatMoney(root, "loyalty_discount"));
+                req.setAttribute("insuranceCovered", formatMoney(root, "insurance_covered"));
+                req.setAttribute("bookingFee", formatMoney(root, "booking_fee"));
+                req.setAttribute("quoteTotal", formatMoney(root, "total"));
+                req.setAttribute("doctorId", doctorId);
             } catch (Exception ignored) {
+                req.setAttribute("errorMessage",
+                        "The billing service sent an unexpected reply, please try again");
+                req.getRequestDispatcher("/WEB-INF/error.jsp").forward(req, resp);
+                return;
             }
 
             req.getRequestDispatcher("/WEB-INF/book.jsp").forward(req, resp);
@@ -75,5 +86,13 @@ public class QuoteServlet extends HttpServlet {
     // Trims null values safely to an empty string
     private String trimOrEmpty(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    private String formatMoney(JsonObject root, String field) {
+        if (!root.has(field) || root.get(field).isJsonNull()) {
+            return "0.00 EGP";
+        }
+        double value = root.get(field).getAsDouble();
+        return String.format(java.util.Locale.US, "%.2f EGP", value);
     }
 }
