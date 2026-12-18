@@ -1,3 +1,0 @@
-$kind: collection
-description: "Health checks of the 3 services Billing depends on, then 4 test patients (no insurance, BASIC, GOLD, STAFF) created through the Patient API. The gold patient gets visit #1 here; the Billing folder adds visits 2-4 to test the loyalty threshold."
-order: 1000

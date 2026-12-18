@@ -1,3 +1,0 @@
-$kind: collection
-description: "Before running: start all 5 services, register a patient and book one appointment (so appointment 1 has an invoice). Set appointmentId and patientId in the collection variables if they are not 1. The 'send' requests add rows to notification_log. Run the MANUAL folder by hand, not in the Collection Runner: each request needs a service stopped."
-order: 5000
