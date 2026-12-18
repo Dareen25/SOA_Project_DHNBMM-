@@ -456,7 +456,7 @@ def list_patient_appointments(patient_id):
         response = requests.get(
             f"{APPOINTMENT_URL}/api/appointments",
             params={"patient_id": patient_id},
-            timeout=3
+            timeout=10
         )
         appointments = response.json()
 
@@ -480,6 +480,7 @@ def list_patient_appointments(patient_id):
     result = dict(profile)
     result["appointments"] = appointments
     return jsonify(result), 200
+
 
 # ==================================================
 # HEALTH CHECK
