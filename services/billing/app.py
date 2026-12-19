@@ -78,9 +78,10 @@ def find_plan(plan_code):
     return query_one("SELECT * FROM insurance_plans WHERE plan_code = %s", (plan_code,))
 
 def find_invoice(appointment_id):
+    # Keep cancelled invoices queryable so callers can inspect invoice history.
     return query_one(
         "SELECT * FROM invoices "
-        "WHERE appointment_id = %s AND status = 'ISSUED'",
+        "WHERE appointment_id = %s",
         (appointment_id,)
     )
 
@@ -243,6 +244,7 @@ def cancel_invoice(appointment_id):
         " WHERE appointment_id = %s AND status = 'ISSUED'",
         (appointment_id,),
     )
+    # The lookup includes CANCELLED rows; distinguish a missing invoice from a repeated cancel.
     invoice = find_invoice(appointment_id)
     if invoice is None:
         raise ApiError(404, "NOT_FOUND", f"No invoice for appointment {appointment_id}")

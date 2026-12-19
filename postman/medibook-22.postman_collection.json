@@ -409,6 +409,61 @@
           }
         },
         {
+          "name": "Concurrent reserve race (slot 19)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctorUrl}}/api/slots/19",
+              "host": [
+                "{{doctorUrl}}"
+              ],
+              "path": [
+                "api",
+                "slots",
+                "19"
+              ]
+            },
+            "description": "Requires the standard sample-data slot 19 to be AVAILABLE. Starts two reserve requests at once, asserts exactly one wins, then releases the slot."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// This races two independent callers to verify reservation is truly atomic.",
+                  "const slot = pm.response.json();",
+                  "pm.test(\"Slot 19 starts AVAILABLE\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(slot.status).to.eql(\"AVAILABLE\");",
+                  "});",
+                  "if (pm.response.code === 200 && slot.status === \"AVAILABLE\") {",
+                  "  const url = pm.collectionVariables.get(\"doctorUrl\") + \"/api/slots/19/reserve\";",
+                  "  const reserve = () => new Promise(resolve => pm.sendRequest({url: url, method: \"PUT\"}, (err, res) => resolve({err: err, res: res})));",
+                  "  Promise.all([reserve(), reserve()]).then(results => {",
+                  "    const codes = results.map(result => result.res && result.res.code).sort();",
+                  "    pm.test(\"Exactly one concurrent reserve succeeds\", function () {",
+                  "      pm.expect(results.every(result => !result.err)).to.eql(true);",
+                  "      pm.expect(codes).to.eql([200, 409]);",
+                  "    });",
+                  "    if (codes.includes(200)) {",
+                  "      pm.sendRequest({url: pm.collectionVariables.get(\"doctorUrl\") + \"/api/slots/19/release\", method: \"PUT\"}, (err, res) => {",
+                  "        pm.test(\"Race test releases slot 19 for later tests\", function () {",
+                  "          pm.expect(err).to.eql(null);",
+                  "          pm.expect(res && res.code).to.eql(200);",
+                  "        });",
+                  "      });",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "ERROR - Release slot 999 (404)",
           "event": [
             {
@@ -3150,7 +3205,41 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                      "// Confirm the update returns the persisted terminal invoice state.",
                       "pm.test(\"Status is CANCELLED\", () => pm.expect(pm.response.json().status).to.eql(\"CANCELLED\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get cancelled invoice",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_url}}/api/billing/invoices/{{inv_appt}}",
+                  "host": [
+                    "{{billing_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "{{inv_appt}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// A cancelled invoice remains part of the appointment's billing history.",
+                      "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Invoice remains CANCELLED\", () => pm.expect(pm.response.json().status).to.eql(\"CANCELLED\"));"
                     ]
                   }
                 }
@@ -4581,6 +4670,38 @@
               }
             },
             {
+              "name": "Capture completed visits before appointment completion",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patientUrl}}/api/patients/{{patientId}}",
+                  "host": [
+                    "{{patientUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "{{patientId}}"
+                  ]
+                },
+                "description": "Reads the baseline so the following completion test can prove visits increment exactly once."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Patient profile is available\", function () { pm.response.to.have.status(200); });",
+                      "pm.collectionVariables.set(\"visitsBeforeComplete\", String(pm.response.json().completed_visits));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "Complete appointment",
               "event": [
                 {
@@ -4588,7 +4709,17 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                      "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                      "const completed = pm.response.json();",
+                      "pm.test(\"Appointment status is COMPLETED\", function () { pm.expect(completed.status).to.eql(\"COMPLETED\"); });",
+                      "// Verify the cross-service visit counter changed once, not just the appointment status.",
+                      "pm.sendRequest({url: pm.collectionVariables.get(\"patientUrl\") + \"/api/patients/\" + pm.collectionVariables.get(\"patientId\"), method: \"GET\"}, function (err, res) {",
+                      "  pm.test(\"Completion increments completed_visits exactly once\", function () {",
+                      "    pm.expect(err).to.eql(null);",
+                      "    pm.expect(res && res.code).to.eql(200);",
+                      "    if (res && res.code === 200) pm.expect(res.json().completed_visits).to.eql(Number(pm.collectionVariables.get(\"visitsBeforeComplete\")) + 1);",
+                      "  });",
+                      "});"
                     ]
                   }
                 }
@@ -4619,7 +4750,25 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                      "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                      "const cancelled = pm.response.json();",
+                      "pm.collectionVariables.set(\"releasedSlotId\", String(cancelled.slot_id));",
+                      "pm.test(\"Appointment status is CANCELLED\", function () { pm.expect(cancelled.status).to.eql(\"CANCELLED\"); });",
+                      "// Check both cross-service cancellation effects; these regressions previously escaped a status-only test.",
+                      "pm.sendRequest({url: pm.collectionVariables.get(\"billingUrl\") + \"/api/billing/invoices/\" + pm.collectionVariables.get(\"appointmentId\"), method: \"GET\"}, function (err, res) {",
+                      "  pm.test(\"Invoice is readable and CANCELLED\", function () {",
+                      "    pm.expect(err).to.eql(null);",
+                      "    pm.expect(res && res.code).to.eql(200);",
+                      "    if (res && res.code === 200) pm.expect(res.json().status).to.eql(\"CANCELLED\");",
+                      "  });",
+                      "});",
+                      "pm.sendRequest({url: pm.collectionVariables.get(\"doctorUrl\") + \"/api/slots/\" + cancelled.slot_id, method: \"GET\"}, function (err, res) {",
+                      "  pm.test(\"Cancelled appointment releases its slot\", function () {",
+                      "    pm.expect(err).to.eql(null);",
+                      "    pm.expect(res && res.code).to.eql(200);",
+                      "    if (res && res.code === 200) pm.expect(res.json().status).to.eql(\"AVAILABLE\");",
+                      "  });",
+                      "});"
                     ]
                   }
                 }
@@ -4640,6 +4789,53 @@
                   ]
                 },
                 "description": "Section 6.2. Works only after the cancel route is added to app.py."
+              }
+            },
+            {
+              "name": "Rebook the slot released by cancellation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Rebooking succeeds\", function () { pm.response.to.have.status(201); });",
+                      "// Cancellation must make the same slot bookable again, not merely report success.",
+                      "pm.sendRequest({url: pm.collectionVariables.get(\"doctorUrl\") + \"/api/slots/\" + pm.collectionVariables.get(\"releasedSlotId\"), method: \"GET\"}, function (err, res) {",
+                      "  pm.test(\"Rebooked slot is BOOKED\", function () {",
+                      "    pm.expect(err).to.eql(null);",
+                      "    pm.expect(res && res.code).to.eql(200);",
+                      "    if (res && res.code === 200) pm.expect(res.json().status).to.eql(\"BOOKED\");",
+                      "  });",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{appointmentUrl}}/api/appointments/book",
+                  "host": [
+                    "{{appointmentUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "appointments",
+                    "book"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"patient_id\": {{patientId}}, \"doctor_id\": {{doctorId}}, \"slot_id\": {{releasedSlotId}}, \"reason\": \"Rebook after cancellation\"}"
+                },
+                "description": "Runs after cancellation and reuses the exact slot that was released."
               }
             },
             {
@@ -4932,7 +5128,26 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 503\", function () { pm.response.to.have.status(503); });",
-                      "pm.test(\"Error code is SERVICE_UNAVAILABLE\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"); });"
+                      "pm.test(\"Error code is SERVICE_UNAVAILABLE\", function () { pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"); });",
+                      "// Compensation must release the reserved slot and keep the failed appointment as CANCELLED.",
+                      "pm.sendRequest({url: pm.collectionVariables.get(\"doctorUrl\") + \"/api/slots/\" + pm.collectionVariables.get(\"slot3Id\"), method: \"GET\"}, function (err, res) {",
+                      "  pm.test(\"Compensation releases the reserved slot\", function () {",
+                      "    pm.expect(err).to.eql(null);",
+                      "    pm.expect(res && res.code).to.eql(200);",
+                      "    if (res && res.code === 200) pm.expect(res.json().status).to.eql(\"AVAILABLE\");",
+                      "  });",
+                      "});",
+                      "pm.sendRequest({url: pm.collectionVariables.get(\"appointmentUrl\") + \"/api/appointments?patient_id=\" + pm.collectionVariables.get(\"patientId\"), method: \"GET\"}, function (err, res) {",
+                      "  pm.test(\"Compensated appointment is CANCELLED\", function () {",
+                      "    pm.expect(err).to.eql(null);",
+                      "    pm.expect(res && res.code).to.eql(200);",
+                      "    if (res && res.code === 200) {",
+                      "      const failedBooking = res.json().find(function (row) { return row.slot_id === Number(pm.collectionVariables.get(\"slot3Id\")); });",
+                      "      pm.expect(failedBooking).to.exist;",
+                      "      if (failedBooking) pm.expect(failedBooking.status).to.eql(\"CANCELLED\");",
+                      "    }",
+                      "  });",
+                      "});"
                     ]
                   }
                 }
@@ -4958,9 +5173,9 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"patient_id\": 1, \"doctor_id\": 1, \"slot_id\": 4, \"reason\": \"x\"}"
+                  "raw": "{\"patient_id\": {{patientId}}, \"doctor_id\": {{doctorId}}, \"slot_id\": {{slot3Id}}, \"reason\": \"x\"}"
                 },
-                "description": "Stop Billing (5003) first. The slot must be released again (check that slot 4 is still AVAILABLE) and the appointment marked CANCELLED."
+                "description": "Stop Billing (5003) first and run on a fresh fixture with slot3Id AVAILABLE. Verify that compensation releases the slot and marks the failed appointment CANCELLED."
               }
             }
           ]
@@ -5866,6 +6081,10 @@
       "value": "4"
     },
     {
+      "key": "releasedSlotId",
+      "value": "0"
+    },
+    {
       "key": "otherDoctorSlotId",
       "value": "20"
     },
@@ -5875,6 +6094,10 @@
     },
     {
       "key": "appointmentId2",
+      "value": ""
+    },
+    {
+      "key": "visitsBeforeComplete",
       "value": ""
     },
     {

@@ -515,7 +515,9 @@ login and register require a session (checked by `AuthFilter`).
 
 1. Import `postman/medibook-22.postman_collection.json` into Postman.
 2. Start MySQL and all five services.
-3. Run the requests, including the error cases.
+3. Reset to a fresh fixture before a full run; the concurrency check requires slot 19 to be AVAILABLE and releases it after the race.
+4. Run the automatic requests in collection order, including the error cases. The appointment scenarios verify cancellation/rebooking effects, invoice history, and completion visit counts.
+5. Run `MANUAL` cases individually after stopping the named service. The Billing failure-compensation case needs `slot3Id` to be AVAILABLE.
 
 | Scenario | Expected |
 |----------|----------|
@@ -523,7 +525,7 @@ login and register require a session (checked by `AuthFilter`).
 | Book the same slot again | 409 `SLOT_NOT_AVAILABLE` |
 | Stop Billing, then book | 503, slot stays available |
 | Stop Notification, then book | 201 with `"notification": "FAILED"` |
-| Cancel, then book the same slot | Succeeds |
+| Cancel, then book the same slot | Succeeds; invoice remains readable as `CANCELLED` and the slot becomes `BOOKED` again |
 
 ## 13. Troubleshooting
 
