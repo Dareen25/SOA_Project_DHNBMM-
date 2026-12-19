@@ -16,6 +16,8 @@ DB_CONFIG = {
     "connection_timeout": 3,
 }
 
-BILLING_URL = os.environ.get( "BILLING_URL", "http://localhost:5003")
-APPOINTMENT_URL = os.environ.get("APPOINTMENT_URL", "http://localhost:5001")
+# Explanation: IPv4 loopback avoids slow localhost resolution that caused the
+# Patient-to-Billing and Patient-to-Appointment calls to time out.
+BILLING_URL = os.environ.get("BILLING_URL", "http://127.0.0.1:5003")
+APPOINTMENT_URL = os.environ.get("APPOINTMENT_URL", "http://127.0.0.1:5001")
 

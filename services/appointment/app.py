@@ -177,6 +177,9 @@ def book():
             raise ApiError(503, "SERVICE_UNAVAILABLE",
                            f"Billing answered {response.status_code}")
         invoice = response.json()
+        app.logger.info("Billing response status: %s", response.status_code)
+        app.logger.info("Billing response body: %s", invoice)
+
         invoice_summary = {
             "total": invoice["total"],
             "insurance_covered": invoice["insurance_covered"],

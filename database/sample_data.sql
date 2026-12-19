@@ -34,6 +34,12 @@ VALUES
 ('GOLD', 'Gold Care', 80.00, 500.00),
 ('STAFF', 'University Staff', 100.00, 300.00);
 
+USE clinic_system;
+
+INSERT INTO patients
+(name, email, phone, password_hash, insurance_plan_code)
+VALUES
+('Test Patient', 'testpatient@gmail.com', '01012345678', 'test_hash', 'BASIC');
 
 -- 4. Create Database User
 

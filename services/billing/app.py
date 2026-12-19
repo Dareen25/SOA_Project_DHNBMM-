@@ -77,10 +77,12 @@ def execute(sql, params):
 def find_plan(plan_code):
     return query_one("SELECT * FROM insurance_plans WHERE plan_code = %s", (plan_code,))
 
-
 def find_invoice(appointment_id):
-    return query_one("SELECT * FROM invoices WHERE appointment_id = %s", (appointment_id,))
-
+    return query_one(
+        "SELECT * FROM invoices "
+        "WHERE appointment_id = %s AND status = 'ISSUED'",
+        (appointment_id,)
+    )
 
 def invoice_json(row):
     data = {

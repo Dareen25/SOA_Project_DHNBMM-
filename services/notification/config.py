@@ -18,11 +18,12 @@ DB_CONFIG = {
     "connection_timeout": 3,
 }
 
-# Other services (the only place their URLs are written)
-APPOINTMENT_URL = os.environ.get("APPOINTMENT_URL", "http://localhost:5001")
-DOCTOR_URL = os.environ.get("DOCTOR_URL", "http://localhost:5002")
-BILLING_URL = os.environ.get("BILLING_URL", "http://localhost:5003")
-PATIENT_URL = os.environ.get("PATIENT_URL", "http://localhost:5004")
+# Explanation: IPv4 loopback prevents notification's several sequential service
+# lookups from exceeding upstream timeouts on Windows.
+APPOINTMENT_URL = os.environ.get("APPOINTMENT_URL", "http://127.0.0.1:5001")
+DOCTOR_URL = os.environ.get("DOCTOR_URL", "http://127.0.0.1:5002")
+BILLING_URL = os.environ.get("BILLING_URL", "http://127.0.0.1:5003")
+PATIENT_URL = os.environ.get("PATIENT_URL", "http://127.0.0.1:5004")
 
 # Ground rule 5: every call between services uses timeout=3
 REQUEST_TIMEOUT = 3

@@ -21,5 +21,7 @@ DB_CONFIG = {
     "connection_timeout": 3,
 }
 
-DOCTOR_URL = os.environ.get("DOCTOR_URL", "http://localhost:5002")
-PATIENT_URL = os.environ.get("PATIENT_URL", "http://localhost:5004")
+# Explanation: direct IPv4 loopback keeps both sequential pricing lookups below
+# the caller's three-second timeout on Windows.
+DOCTOR_URL = os.environ.get("DOCTOR_URL", "http://127.0.0.1:5002")
+PATIENT_URL = os.environ.get("PATIENT_URL", "http://127.0.0.1:5004")
